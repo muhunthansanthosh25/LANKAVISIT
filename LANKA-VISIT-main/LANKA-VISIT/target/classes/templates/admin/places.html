@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <title>Manage Places - Admin</title>
+  <!-- Bootstrap 5 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+  <!-- Font Awesome for icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Custom CSS for additional styling -->
+  <style>
+    * {
+      font-family: 'Poppins', sans-serif;
+    }
+    
+    body {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+    }
+    
+    .admin-header {
+      background: linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.4)), url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400"><rect fill="%23667eea" width="1200" height="400"/><path fill="%23764ba2" d="M0,200 Q300,100 600,200 T1200,200 L1200,400 L0,400 Z"/></svg>');
+      background-size: cover;
+      background-position: center;
+      color: white;
+      padding: 60px 0;
+      margin-bottom: 40px;
+    }
+    
+    .admin-title {
+      font-size: 3rem;
+      font-weight: 700;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+      margin-bottom: 15px;
+    }
+    
+    .admin-subtitle {
+      font-size: 1.2rem;
+      font-weight: 300;
+      opacity: 0.9;
+    }
+    
+    .place-card {
+      transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      border: none;
+      border-radius: 20px;
+      overflow: hidden;
+      background: white;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+      position: relative;
+    }
+    
+    .place-card:hover {
+      transform: translateY(-10px) scale(1.02);
+      box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+    }
+    
+    .place-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, #667eea, #764ba2);
+      z-index: 1;
+    }
+    
+    .place-img {
+      width: 100%;
+      height: 200px;
+      object-fit: cover;
+      transition: transform 0.3s ease;
+    }
+    
+    .place-card:hover .place-img {
+      transform: scale(1.05);
+    }
+    
+    .card-body {
+      padding: 20px;
+    }
+    
+    .card-title {
+      font-size: 1.3rem;
+      font-weight: 600;
+      color: #2c3e50;
+      margin-bottom: 12px;
+    }
+    
+    .place-info {
+      display: flex;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 0.85rem;
+    }
+    
+    .place-info i {
+      width: 16px;
+      color: #667eea;
+      margin-right: 6px;
+    }
+    
+    .place-info .text-muted {
+      color: #6c757d !important;
+    }
+    
+    .rating-badge {
+      background: linear-gradient(45deg, #ffd700, #ffed4e);
+      color: #333;
+      padding: 3px 8px;
+      border-radius: 15px;
+      font-weight: 600;
+      font-size: 0.75rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+    
+    .price-tag {
+      background: linear-gradient(45deg, #28a745, #20c997);
+      color: white;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-weight: 600;
+      font-size: 0.8rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+    
+    .btn-edit {
+      background: linear-gradient(45deg, #007bff, #0056b3);
+      border: none;
+      color: white;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      transition: all 0.3s ease;
+    }
+    
+    .btn-edit:hover {
+      background: linear-gradient(45deg, #0056b3, #007bff);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 10px rgba(0, 123, 255, 0.3);
+    }
+    
+    .btn-delete {
+      background: linear-gradient(45deg, #dc3545, #c82333);
+      border: none;
+      color: white;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      transition: all 0.3s ease;
+    }
+    
+    .btn-delete:hover {
+      background: linear-gradient(45deg, #c82333, #dc3545);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 10px rgba(220, 53, 69, 0.3);
+    }
+    
+    .btn-add {
+      background: linear-gradient(45deg, #28a745, #20c997);
+      border: none;
+      color: white;
+      padding: 12px 25px;
+      border-radius: 25px;
+      font-weight: 600;
+      transition: all 0.3s ease;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    
+    .btn-add:hover {
+      background: linear-gradient(45deg, #20c997, #28a745);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(40, 167, 69, 0.3);
+    }
+    
+    .no-places {
+      text-align: center;
+      padding: 60px 20px;
+      color: #6c757d;
+    }
+    
+    .no-places i {
+      font-size: 4rem;
+      margin-bottom: 20px;
+      opacity: 0.5;
+    }
+    
+    .container {
+      position: relative;
+      z-index: 1;
+    }
+    
+    .stats-section {
+      background: rgba(255,255,255,0.1);
+      backdrop-filter: blur(10px);
+      border-radius: 15px;
+      padding: 20px;
+      margin-bottom: 30px;
+      text-align: center;
+      color: white;
+    }
+    
+    .stat-item {
+      display: inline-block;
+      margin: 0 20px;
+    }
+    
+    .stat-number {
+      font-size: 2rem;
+      font-weight: 700;
+      display: block;
+    }
+    
+    .stat-label {
+      font-size: 0.9rem;
+      opacity: 0.8;
+    }
+    
+    .success-message {
+      background: linear-gradient(45deg, #d4edda, #c3e6cb);
+      border: 1px solid #c3e6cb;
+      color: #155724;
+      padding: 15px 20px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    
+    .error-message {
+      background: linear-gradient(45deg, #f8d7da, #f5c6cb);
+      border: 1px solid #f5c6cb;
+      color: #721c24;
+      padding: 15px 20px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Admin Header -->
+  <div class="admin-header">
+    <div class="container text-center">
+      <h1 class="admin-title">
+        <i class="fas fa-map-marked-alt me-3"></i>
+        Manage Places
+      </h1>
+      <p class="admin-subtitle">Add, edit, and manage tourist destinations</p>
+    </div>
+  </div>
+
+  <div class="container">
+    <!-- Admin Navigation Toolbar -->
+    <div class="admin-toolbar mb-4">
+      <nav class="navbar navbar-expand-lg navbar-dark bg-dark rounded-3 shadow">
+        <div class="container-fluid">
+          <a class="navbar-brand fw-bold" href="/admin">
+            <i class="fas fa-tachometer-alt me-2"></i>Admin Dashboard
+          </a>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#adminNavbar">
+            <span class="navbar-toggler-icon"></span>
+          </button>
+          <div class="collapse navbar-collapse" id="adminNavbar">
+            <ul class="navbar-nav me-auto">
+              <li class="nav-item">
+                <a class="nav-link active" href="/admin/places">
+                  <i class="fas fa-map-marker-alt me-1"></i>Places
+                </a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link" href="/admin/guides">
+                  <i class="fas fa-user-tie me-1"></i>Guides
+                </a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link" href="/admin/accommodations">
+                  <i class="fas fa-bed me-1"></i>Accommodations
+                </a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link" href="/admin/bookings">
+                  <i class="fas fa-calendar-check me-1"></i>Bookings
+                </a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link" href="/admin/users">
+                  <i class="fas fa-users me-1"></i>Users
+                </a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link" href="/admin/reviews">
+                  <i class="fas fa-star me-1"></i>Reviews
+                </a>
+              </li>
+            </ul>
+            <ul class="navbar-nav">
+              <li class="nav-item">
+                <a class="nav-link text-danger" href="/logout">
+                  <i class="fas fa-sign-out-alt me-1"></i>Logout
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+    </div>
+
+    <!-- Page Actions -->
+    <div class="d-flex justify-content-end mb-4">
+      <a href="/admin/places/new" class="btn btn-add">
+        <i class="fas fa-plus me-2"></i>Add New Place
+      </a>
+    </div>
+
+    <!-- Success/Error Messages -->
+    <div th:if="${param.success}" class="success-message">
+      <i class="fas fa-check-circle"></i>
+      <span th:text="${param.success}">Success message</span>
+    </div>
+    
+    <div th:if="${param.error}" class="error-message">
+      <i class="fas fa-exclamation-triangle"></i>
+      <span th:text="${param.error}">Error message</span>
+    </div>
+
+    <!-- Statistics Section -->
+    <div class="stats-section">
+      <div class="stat-item">
+        <span class="stat-number" th:text="${places != null ? #lists.size(places) : 0}">0</span>
+        <span class="stat-label">Total Places</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-number">6</span>
+        <span class="stat-label">Districts</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-number">4</span>
+        <span class="stat-label">Types</span>
+      </div>
+    </div>
+
+    <!-- Places List -->
+    <div th:if="${places != null and !places.empty}" class="row g-4">
+      <div th:each="p : ${places}" class="col-md-6 col-lg-4">
+        <div class="card place-card h-100">
+          <div class="position-relative">
+            <img th:if="${p.imageUrl}" th:src="${p.imageUrl}" alt="Place image" class="place-img" />
+            <img th:unless="${p.imageUrl}" src="https://via.placeholder.com/400x200/667eea/ffffff?text=Beautiful+Place" alt="Place image" class="place-img" />
+            <div class="position-absolute top-0 end-0 m-3">
+              <span th:if="${p.rating}" class="rating-badge">
+                <i class="fas fa-star"></i>
+                <span th:text="${p.rating}"></span>
+              </span>
+            </div>
+          </div>
+          <div class="card-body">
+            <h3 class="card-title" th:text="${p.name}"></h3>
+            
+            <div class="place-info" th:if="${p.location}">
+              <i class="fas fa-map-marker-alt"></i>
+              <span class="text-muted"><strong th:text="${p.location}"></strong></span>
+            </div>
+            
+            <div class="place-info" th:if="${p.district}">
+              <i class="fas fa-building"></i>
+              <span class="text-muted">District: <strong th:text="${p.district}"></strong></span>
+            </div>
+            
+            <div class="place-info" th:if="${p.type}">
+              <i class="fas fa-tag"></i>
+              <span class="text-muted">Type: <strong th:text="${p.type}"></strong></span>
+            </div>
+            
+            <div class="place-info" th:if="${p.price}">
+              <i class="fas fa-money-bill-wave"></i>
+              <span class="price-tag">LKR <span th:text="${p.price}"></span></span>
+            </div>
+            
+            <p th:if="${p.description}" class="card-text mt-3" th:text="${#strings.abbreviate(p.description, 100)}"></p>
+            
+            <div class="mt-3 d-flex gap-2">
+              <a th:href="@{'/admin/places/' + ${p.id} + '/edit'}" class="btn btn-edit">
+                <i class="fas fa-edit me-1"></i>Edit
+              </a>
+              <form th:action="@{'/admin/places/' + ${p.id} + '/delete'}" method="post" style="display:inline">
+                <input type="hidden" th:if="${_csrf}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                <button type="submit" class="btn btn-delete" onclick="return confirm('Are you sure you want to delete this place?')">
+                  <i class="fas fa-trash me-1"></i>Delete
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- No Places Found -->
+    <div th:if="${places == null or places.empty}" class="no-places">
+      <i class="fas fa-map-marker-alt"></i>
+      <h3>No places found</h3>
+      <p>Start by adding your first tourist destination.</p>
+      <a href="/admin/places/new" class="btn btn-add mt-3">
+        <i class="fas fa-plus me-2"></i>Add First Place
+      </a>
+    </div>
+  </div>
+
+  <!-- Bootstrap 5 JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+  
+  <!-- Custom JavaScript for animations -->
+  <script>
+    // Add smooth scrolling and animation effects
+    document.addEventListener('DOMContentLoaded', function() {
+      // Animate cards on scroll
+      const observerOptions = {
+        threshold: 0.1,
+        rootMargin: '0px 0px -50px 0px'
+      };
+
+      const observer = new IntersectionObserver(function(entries) {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.style.opacity = '1';
+            entry.target.style.transform = 'translateY(0)';
+          }
+        });
+      }, observerOptions);
+
+      // Observe all place cards
+      document.querySelectorAll('.place-card').forEach(card => {
+        card.style.opacity = '0';
+        card.style.transform = 'translateY(30px)';
+        card.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
+        observer.observe(card);
+      });
+
+      // Add loading animation to buttons
+      document.querySelectorAll('.btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+          this.style.transform = 'scale(0.95)';
+          setTimeout(() => {
+            this.style.transform = '';
+          }, 150);
+        });
+      });
+    });
+  </script>
+</body>
+</html>

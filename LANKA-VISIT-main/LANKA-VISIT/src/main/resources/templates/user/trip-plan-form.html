@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Trip Plan - Lanka Visit</title>
+    
+    <!-- Bootstrap 5 CDN -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <!-- jsPDF for PDF export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+        }
+        
+        .sidebar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            min-height: 100vh;
+        }
+        
+        .place-card {
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+            cursor: pointer;
+        }
+        
+        .place-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+        }
+        
+        .place-card.selected {
+            border-color: #28a745;
+            background-color: #e6ffe6;
+            box-shadow: 0 0 15px rgba(40, 167, 69, 0.3);
+        }
+        
+        .place-card .card-img-top {
+            height: 180px;
+            object-fit: cover;
+        }
+        
+        .itinerary-item {
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .itinerary-item h6 {
+            color: white;
+            margin-bottom: 0;
+        }
+        
+        .itinerary-item p {
+            font-size: 0.85rem;
+            color: #e0e0e0;
+        }
+        
+        .itinerary-counter {
+            background-color: #ffc107;
+            color: #333;
+            font-weight: bold;
+            border-radius: 50%;
+            padding: 5px 10px;
+            font-size: 0.9rem;
+        }
+        
+        .btn-action {
+            background: linear-gradient(45deg, #007bff, #6610f2);
+            border: none;
+            color: white;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-action:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 10px rgba(0, 123, 255, 0.3);
+            background: linear-gradient(45deg, #6610f2, #007bff);
+        }
+        
+        .btn-outline-light {
+            border-color: rgba(255, 255, 255, 0.5);
+            color: white;
+        }
+        
+        .btn-outline-light:hover {
+            background-color: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+        
+        .form-control, .form-select {
+            border-radius: 0.5rem;
+        }
+        
+        .form-label {
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar for Itinerary and Actions -->
+            <div class="col-lg-4 sidebar p-4">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h2 class="text-white mb-0">Your Itinerary <span id="itinerary-count" class="itinerary-counter">0</span></h2>
+                    <a th:href="@{/dashboard}" class="btn btn-outline-light btn-sm">
+                        <i class="fas fa-home me-2"></i>Home
+                    </a>
+                </div>
+                
+                <div id="itinerary-list" class="mb-4">
+                    <!-- Itinerary items will be rendered here by JavaScript -->
+                    <p class="text-light">No places added yet.</p>
+                </div>
+                
+                <h3 class="text-white mb-3">Trip Details</h3>
+                <form th:action="@{/user/trip-plans}" th:object="${tripPlan}" method="post" id="trip-plan-form">
+                    <input type="hidden" th:if="${_csrf}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                    <input type="hidden" id="selectedPlacesInput" name="selectedPlaceIds" />
+                    <!-- Places data for JavaScript -->
+                    <script th:inline="javascript">
+                        window.placesData = /*[[${places}]]*/ [];
+                    </script>
+                    
+                    <div class="mb-3">
+                        <label for="planName" class="form-label text-white">Plan Name</label>
+                        <input type="text" id="planName" class="form-control" th:field="*{planName}" 
+                               placeholder="Enter a name for your trip plan" maxlength="500">
+                    </div>
+                    <div class="mb-3">
+                        <label for="numberOfPeople" class="form-label text-white">Number of People</label>
+                        <input type="number" id="numberOfPeople" class="form-control" th:field="*{numberOfPeople}" min="1" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="startDate" class="form-label text-white">Start Date</label>
+                        <input type="date" id="startDate" class="form-control" th:field="*{startDate}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="endDate" class="form-label text-white">End Date</label>
+                        <input type="date" id="endDate" class="form-control" th:field="*{endDate}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="description" class="form-label text-white">Description (Optional)</label>
+                        <textarea id="description" class="form-control" th:field="*{description}" 
+                                  placeholder="Add notes about your trip..." rows="3" maxlength="2000"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-action w-100 mb-2">
+                        <i class="fas fa-save me-2"></i>Save Trip Plan
+                    </button>
+                </form>
+                
+                <div class="mt-4 pt-4 border-top border-light border-opacity-25">
+                    <button id="saveLocallyBtn" class="btn btn-info w-100 mb-2">
+                        <i class="fas fa-bookmark me-2"></i>Save Locally
+                    </button>
+                    <button id="exportPdfBtn" class="btn btn-danger w-100 mb-2">
+                        <i class="fas fa-file-pdf me-2"></i>Export as PDF
+                    </button>
+                    <button id="emailPlanBtn" class="btn btn-warning w-100 mb-2">
+                        <i class="fas fa-envelope me-2"></i>Email Plan
+                    </button>
+                    <button id="sharePlanBtn" class="btn btn-success w-100 mb-2">
+                        <i class="fas fa-share-alt me-2"></i>Share Plan
+                    </button>
+                </div>
+                
+                <h3 class="text-white mt-4 mb-3">Saved Plans (Local)</h3>
+                <div id="saved-plans">
+                    <!-- Local saved plans will be rendered here by JavaScript -->
+                    <p class="text-light">No saved plans.</p>
+                </div>
+            </div>
+            
+            <!-- Main Content for Place Selection -->
+            <div class="col-lg-8 p-4">
+                <h1 class="mb-4 text-primary">Plan Your Sri Lankan Adventure</h1>
+                
+                <!-- Filters and Search -->
+                <div class="row mb-4">
+                    <div class="col-md-4 mb-3">
+                        <label for="districtFilter" class="form-label">Filter by District</label>
+                        <select id="districtFilter" class="form-select">
+                            <option value="">All Districts</option>
+                            <option th:each="district : ${districts}" th:value="${district}" th:text="${district}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label for="typeFilter" class="form-label">Filter by Type</label>
+                        <select id="typeFilter" class="form-select">
+                            <option value="">All Types</option>
+                            <option th:each="type : ${types}" th:value="${type}" th:text="${type}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label for="search" class="form-label">Search Places</label>
+                        <input type="text" id="search" class="form-control" placeholder="Search by name, location...">
+                    </div>
+                </div>
+                
+                <!-- Places Grid -->
+                <div class="row" id="places-grid">
+                    <!-- Place cards will be rendered here by JavaScript -->
+                    <div class="col-12">
+                        <p class="text-center text-muted">Loading places...</p>
+                    </div>
+                </div>
+                
+                <!-- Pagination Controls -->
+                <div id="pagination-controls" class="d-flex justify-content-center mt-4" style="display: none !important;">
+                    <nav aria-label="Places pagination">
+                        <ul class="pagination">
+                            <li class="page-item" id="prev-page">
+                                <a class="page-link" href="#" onclick="changePage(-1)">Previous</a>
+                            </li>
+                            <li class="page-item active" id="current-page">
+                                <span class="page-link" id="page-number">1</span>
+                            </li>
+                            <li class="page-item" id="next-page">
+                                <a class="page-link" href="#" onclick="changePage(1)">Next</a>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Share Modal -->
+    <div class="modal fade" id="shareModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Share Your Trip Plan</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Copy the link below to share your itinerary:</p>
+                    <input type="text" id="shareLink" class="form-control" readonly>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-primary" id="copyLinkBtn">Copy Link</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Trip Planner JavaScript -->
+    <script>
+        // Global variables
+        let itinerary = [];
+        let savedPlans = [];
+        // Try multiple methods to get places data
+        let allPlaces = /*[[${places}]]*/ [];
+        console.log('Method 1 - Direct Thymeleaf:', allPlaces);
+        
+        // Fallback method 1: window.placesData
+        if (!allPlaces || allPlaces.length === 0) {
+            console.log('Trying window.placesData fallback');
+            allPlaces = window.placesData || [];
+            console.log('Method 2 - window.placesData:', allPlaces);
+        }
+        
+        // Fallback method 2: Hardcoded test places
+        if (!allPlaces || allPlaces.length === 0) {
+            console.log('Using hardcoded test places');
+            allPlaces = [
+                {
+                    id: 1,
+                    name: "Sigiriya Rock Fortress",
+                    location: "Sigiriya",
+                    district: "Matale",
+                    type: "Historical",
+                    description: "Ancient rock fortress and palace ruins",
+                    rating: 4.8,
+                    imageUrl: "https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=400"
+                },
+                {
+                    id: 2,
+                    name: "Temple of the Sacred Tooth Relic",
+                    location: "Kandy",
+                    district: "Kandy",
+                    type: "Religious",
+                    description: "Sacred Buddhist temple housing the tooth relic of Buddha",
+                    rating: 4.7,
+                    imageUrl: "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=400"
+                },
+                {
+                    id: 3,
+                    name: "Galle Fort",
+                    location: "Galle",
+                    district: "Galle",
+                    type: "Historical",
+                    description: "Historic fortified city built by Portuguese colonists",
+                    rating: 4.6,
+                    imageUrl: "https://images.unsplash.com/photo-1571896349842-33c89424de2d?w=400"
+                }
+            ];
+            console.log('Method 3 - Hardcoded places:', allPlaces);
+        }
+        let currentPage = 1;
+        const placesPerPage = 12; // Show 12 places per page
+        
+        // Places loaded from database via Thymeleaf
+        
+        // Initialize the trip planner
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('Trip planner initialized with', allPlaces ? allPlaces.length : 0, 'places');
+            console.log('All places data:', allPlaces);
+            
+            loadSavedPlans();
+            setupEventListeners();
+            loadPlaces();
+            updateItineraryDisplay();
+            updateSavedPlansDisplay();
+        });
+        
+        // Load places from Thymeleaf data
+        function loadPlaces() {
+            console.log('loadPlaces() called');
+            const grid = document.getElementById('places-grid');
+            if (!grid) {
+                console.error('Places grid element not found!');
+                return;
+            }
+            grid.innerHTML = '';
+            
+            console.log('allPlaces check:', allPlaces, 'length:', allPlaces ? allPlaces.length : 'undefined');
+            
+            if (!allPlaces || allPlaces.length === 0) {
+                console.log('No places found, showing empty state');
+                grid.innerHTML = `
+                    <div class="col-12">
+                        <div class="text-center py-5">
+                            <i class="fas fa-map-marker-alt fa-3x text-muted mb-3"></i>
+                            <h4 class="text-muted">No Places Available</h4>
+                            <p class="text-muted">Please add some places to the database first.</p>
+                            <a href="/admin/places" class="btn btn-primary">
+                                <i class="fas fa-plus me-2"></i>Add Places (Admin)
+                            </a>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+            
+            console.log('Places found, calling filterPlaces()');
+            // Use the filter function to display all places initially with pagination
+            filterPlaces();
+        }
+        
+        // Setup event listeners for filters and search
+        function setupEventListeners() {
+            document.getElementById('districtFilter').addEventListener('change', filterPlaces);
+            document.getElementById('typeFilter').addEventListener('change', filterPlaces);
+            document.getElementById('search').addEventListener('input', filterPlaces);
+            document.getElementById('saveLocallyBtn').addEventListener('click', savePlanLocally);
+            document.getElementById('exportPdfBtn').addEventListener('click', exportPDF);
+            document.getElementById('emailPlanBtn').addEventListener('click', sendEmail);
+            document.getElementById('sharePlanBtn').addEventListener('click', sharePlan);
+            document.getElementById('copyLinkBtn').addEventListener('click', copyShareLink);
+            
+            // Form submission for database save
+            document.getElementById('trip-plan-form').addEventListener('submit', function(event) {
+                const selectedPlaceIds = itinerary.map(place => place.id);
+                document.getElementById('selectedPlacesInput').value = JSON.stringify(selectedPlaceIds);
+            });
+        }
+        
+        // Filter places based on selected criteria
+        function filterPlaces() {
+            currentPage = 1; // Reset to first page when filtering
+            const districtFilter = document.getElementById('districtFilter').value;
+            const typeFilter = document.getElementById('typeFilter').value;
+            const searchTerm = document.getElementById('search').value.toLowerCase();
+            
+            const filtered = allPlaces.filter(place => {
+                const matchesDistrict = !districtFilter || (place.district && place.district === districtFilter);
+                const matchesType = !typeFilter || (place.type && place.type === typeFilter);
+                const matchesSearch = !searchTerm || 
+                    (place.name && place.name.toLowerCase().includes(searchTerm)) ||
+                    (place.location && place.location.toLowerCase().includes(searchTerm)) ||
+                    (place.description && place.description.toLowerCase().includes(searchTerm));
+                return matchesDistrict && matchesType && matchesSearch;
+            });
+            renderFilteredPlaces(filtered);
+        }
+        
+        // Render filtered places with pagination
+        function renderFilteredPlaces(filteredPlaces) {
+            const grid = document.getElementById('places-grid');
+            const paginationControls = document.getElementById('pagination-controls');
+            grid.innerHTML = '';
+            
+            if (filteredPlaces.length === 0) {
+                grid.innerHTML = '<div class="col-12"><p class="text-center text-muted">No places found matching your criteria.</p></div>';
+                paginationControls.style.display = 'none';
+                return;
+            }
+            
+            // Calculate pagination
+            const totalPages = Math.ceil(filteredPlaces.length / placesPerPage);
+            const startIndex = (currentPage - 1) * placesPerPage;
+            const endIndex = startIndex + placesPerPage;
+            const placesToShow = filteredPlaces.slice(startIndex, endIndex);
+            
+            // Show pagination if needed
+            if (totalPages > 1) {
+                paginationControls.style.display = 'flex';
+                updatePaginationControls(totalPages);
+            } else {
+                paginationControls.style.display = 'none';
+            }
+            
+            placesToShow.forEach(place => {
+                const isSelected = itinerary.some(item => item.id === place.id);
+                const card = document.createElement('div');
+                card.className = 'col-md-6 col-lg-4 mb-4';
+                card.innerHTML = `
+                    <div class="card place-card h-100 ${isSelected ? 'selected' : ''}" data-place-id="${place.id}" onclick="togglePlace(${place.id})">
+                        <img src="${place.imageUrl || 'https://via.placeholder.com/300x200'}" class="card-img-top" alt="${place.name}">
+                        <div class="card-body">
+                            <h5 class="card-title">${place.name}</h5>
+                            <p class="card-text text-muted">${place.location}, ${place.district}</p>
+                            <p class="card-text small">${place.description}</p>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="badge bg-primary">${place.type}</span>
+                                <span class="text-warning"><i class="fas fa-star"></i> ${place.rating}</span>
+                            </div>
+                            <div class="form-check mt-3">
+                                <input class="form-check-input place-checkbox" type="checkbox" value="${place.id}" id="place-${place.id}" ${isSelected ? 'checked' : ''}>
+                                <label class="form-check-label" for="place-${place.id}">Add to Trip</label>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+            
+            // Re-setup checkbox listeners for filtered cards
+            document.querySelectorAll('.place-checkbox').forEach(checkbox => {
+                checkbox.addEventListener('change', function(event) {
+                    event.stopPropagation();
+                    const placeId = parseInt(this.value);
+                    togglePlace(placeId);
+                });
+            });
+        }
+        
+        // Update pagination controls
+        function updatePaginationControls(totalPages) {
+            const pageNumber = document.getElementById('page-number');
+            const prevPage = document.getElementById('prev-page');
+            const nextPage = document.getElementById('next-page');
+            
+            pageNumber.textContent = currentPage;
+            
+            // Enable/disable previous button
+            if (currentPage <= 1) {
+                prevPage.classList.add('disabled');
+            } else {
+                prevPage.classList.remove('disabled');
+            }
+            
+            // Enable/disable next button
+            if (currentPage >= totalPages) {
+                nextPage.classList.add('disabled');
+            } else {
+                nextPage.classList.remove('disabled');
+            }
+        }
+        
+        // Change page
+        function changePage(direction) {
+            const districtFilter = document.getElementById('districtFilter').value;
+            const typeFilter = document.getElementById('typeFilter').value;
+            const searchTerm = document.getElementById('search').value.toLowerCase();
+            
+            const filtered = allPlaces.filter(place => {
+                const matchesDistrict = !districtFilter || (place.district && place.district === districtFilter);
+                const matchesType = !typeFilter || (place.type && place.type === typeFilter);
+                const matchesSearch = !searchTerm || 
+                    (place.name && place.name.toLowerCase().includes(searchTerm)) ||
+                    (place.location && place.location.toLowerCase().includes(searchTerm)) ||
+                    (place.description && place.description.toLowerCase().includes(searchTerm));
+                return matchesDistrict && matchesType && matchesSearch;
+            });
+            
+            const totalPages = Math.ceil(filtered.length / placesPerPage);
+            
+            if (direction === 1 && currentPage < totalPages) {
+                currentPage++;
+            } else if (direction === -1 && currentPage > 1) {
+                currentPage--;
+            }
+            
+            renderFilteredPlaces(filtered);
+        }
+        
+        // Toggle place in itinerary
+        function togglePlace(placeId) {
+            const place = allPlaces.find(p => p.id === placeId);
+            if (!place) {
+                console.error('Place not found for ID:', placeId);
+                return;
+            }
+            
+            const index = itinerary.findIndex(item => item.id === placeId);
+            if (index > -1) {
+                itinerary.splice(index, 1);
+                console.log('Removed place:', place.name, 'Itinerary:', itinerary);
+            } else {
+                itinerary.push(place);
+                console.log('Added place:', place.name, 'Itinerary:', itinerary);
+            }
+            
+            updateItineraryDisplay();
+            updatePlaceCards();
+        }
+        
+        // Remove place from itinerary
+        function removeFromItinerary(placeId) {
+            itinerary = itinerary.filter(item => item.id !== placeId);
+            console.log('Removed place from itinerary:', placeId, 'Itinerary:', itinerary);
+            updateItineraryDisplay();
+            updatePlaceCards();
+        }
+        
+        // Update itinerary display
+        function updateItineraryDisplay() {
+            const list = document.getElementById('itinerary-list');
+            const countBadge = document.getElementById('itinerary-count');
+            if (itinerary.length === 0) {
+                list.innerHTML = '<p class="text-light">No places added yet.</p>';
+            } else {
+                list.innerHTML = itinerary.map(place => `
+                    <div class="itinerary-item">
+                        <div>
+                            <h6>${place.name}</h6>
+                            <p class="mb-1">${place.location}, ${place.district}</p>
+                        </div>
+                        <button class="btn btn-sm btn-outline-light" onclick="removeFromItinerary(${place.id})">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                `).join('');
+            }
+            countBadge.textContent = itinerary.length;
+        }
+        
+        // Update place cards visual state
+        function updatePlaceCards() {
+            document.querySelectorAll('.place-card').forEach(card => {
+                const placeId = parseInt(card.dataset.placeId);
+                const checkbox = card.querySelector('.place-checkbox');
+                const isSelected = itinerary.some(item => item.id === placeId);
+                
+                if (isSelected) {
+                    card.classList.add('selected');
+                    if (checkbox) checkbox.checked = true;
+                } else {
+                    card.classList.remove('selected');
+                    if (checkbox) checkbox.checked = false;
+                }
+            });
+        }
+        
+        // Load saved plans from localStorage
+        function loadSavedPlans() {
+            try {
+                const storedPlans = localStorage.getItem("savedPlans");
+                savedPlans = storedPlans ? JSON.parse(storedPlans) : [];
+                console.log('Loaded saved plans:', savedPlans);
+            } catch (e) {
+                console.error("Error loading saved plans:", e);
+                savedPlans = [];
+            }
+        }
+        
+        // Update saved plans display
+        function updateSavedPlansDisplay() {
+            const container = document.getElementById('saved-plans');
+            if (savedPlans.length === 0) {
+                container.innerHTML = '<p class="text-light">No saved plans.</p>';
+            } else {
+                container.innerHTML = savedPlans.map((plan, index) => `
+                    <div class="itinerary-item">
+                        <div>
+                            <h6>${plan.name}</h6>
+                            <p class="mb-1">${plan.places.length} places</p>
+                        </div>
+                        <button class="btn btn-sm btn-outline-light" onclick="loadPlan(${index})">
+                            <i class="fas fa-download"></i>
+                        </button>
+                    </div>
+                `).join('');
+            }
+        }
+        
+        // Save plan to localStorage
+        function savePlanLocally() {
+            const planName = document.getElementById('planName').value || prompt("Enter a name for your plan:");
+            if (planName && itinerary.length > 0) {
+                try {
+                    const newPlan = { 
+                        name: planName, 
+                        places: itinerary,
+                        numberOfPeople: document.getElementById('numberOfPeople').value,
+                        startDate: document.getElementById('startDate').value,
+                        endDate: document.getElementById('endDate').value,
+                        description: document.getElementById('description').value,
+                        savedAt: new Date().toISOString()
+                    };
+                    savedPlans.push(newPlan);
+                    localStorage.setItem("savedPlans", JSON.stringify(savedPlans));
+                    updateSavedPlansDisplay();
+                    alert("Plan saved locally!");
+                    console.log('Plan saved locally:', newPlan);
+                } catch (e) {
+                    alert("Error saving plan locally.");
+                    console.error(e);
+                }
+            } else {
+                alert("Please add some places to your itinerary first.");
+            }
+        }
+        
+        // Load a saved plan
+        function loadPlan(index) {
+            if (savedPlans[index]) {
+                const plan = savedPlans[index];
+                itinerary = [...plan.places];
+                
+                // Restore form data
+                if (plan.name) document.getElementById('planName').value = plan.name;
+                if (plan.numberOfPeople) document.getElementById('numberOfPeople').value = plan.numberOfPeople;
+                if (plan.startDate) document.getElementById('startDate').value = plan.startDate;
+                if (plan.endDate) document.getElementById('endDate').value = plan.endDate;
+                if (plan.description) document.getElementById('description').value = plan.description;
+                
+                updateItineraryDisplay();
+                updatePlaceCards();
+                alert(`Loaded plan: ${plan.name}`);
+            }
+        }
+        
+        // Export as PDF
+        function exportPDF() {
+            if (itinerary.length === 0) {
+                alert("Please add some places to your itinerary first.");
+                return;
+            }
+            
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            // Get form data
+            const planName = document.getElementById('planName').value || 'My Sri Lankan Adventure';
+            const numberOfPeople = document.getElementById('numberOfPeople').value;
+            const startDate = document.getElementById('startDate').value;
+            const endDate = document.getElementById('endDate').value;
+            const description = document.getElementById('description').value;
+            
+            // Title
+            doc.setFontSize(20);
+            doc.text(planName, 20, 20);
+            
+            // Trip Details
+            let y = 40;
+            doc.setFontSize(14);
+            doc.text('Trip Details:', 20, y);
+            y += 10;
+            
+            doc.setFontSize(12);
+            if (numberOfPeople) {
+                doc.text(`Number of People: ${numberOfPeople}`, 20, y);
+                y += 7;
+            }
+            if (startDate) {
+                doc.text(`Start Date: ${startDate}`, 20, y);
+                y += 7;
+            }
+            if (endDate) {
+                doc.text(`End Date: ${endDate}`, 20, y);
+                y += 7;
+            }
+            if (description) {
+                doc.text(`Description: ${description}`, 20, y);
+                y += 7;
+            }
+            
+            y += 10;
+            
+            // Itinerary
+            doc.setFontSize(14);
+            doc.text('Itinerary:', 20, y);
+            y += 10;
+            
+            itinerary.forEach((place, index) => {
+                // Check if we need a new page
+                if (y > 250) {
+                    doc.addPage();
+                    y = 20;
+                }
+                
+                doc.setFontSize(12);
+                doc.text(`${index + 1}. ${place.name}`, 20, y);
+                y += 7;
+                doc.setFontSize(10);
+                doc.text(`   Location: ${place.location}, ${place.district}`, 20, y);
+                y += 5;
+                doc.text(`   Type: ${place.type}`, 20, y);
+                y += 5;
+                if (place.rating) {
+                    doc.text(`   Rating: ${place.rating}/5`, 20, y);
+                    y += 5;
+                }
+                if (place.description) {
+                    const description = place.description.length > 100 ? 
+                        place.description.substring(0, 100) + '...' : place.description;
+                    doc.text(`   Description: ${description}`, 20, y);
+                    y += 5;
+                }
+                y += 5;
+            });
+            
+            // Footer
+            doc.setFontSize(8);
+            doc.text(`Generated on ${new Date().toLocaleDateString()}`, 20, 280);
+            doc.text('Lanka Visit - Your Sri Lankan Adventure Planner', 20, 285);
+            
+            doc.save(`${planName.replace(/[^a-z0-9]/gi, '_').toLowerCase()}.pdf`);
+        }
+        
+        // Email plan
+        function sendEmail() {
+            if (itinerary.length === 0) {
+                alert("Please add some places to your itinerary first.");
+                return;
+            }
+            
+            const subject = "My Sri Lankan Adventure Plan";
+            const body = `Hi!\n\nHere's my planned Sri Lankan adventure:\n\n${itinerary.map((place, index) => 
+                `${index + 1}. ${place.name}\n   Location: ${place.location}, ${place.district}\n   Type: ${place.type}\n   Description: ${place.description || 'N/A'}\n`
+            ).join('\n')}\n\nTotal places: ${itinerary.length}\n\nBest regards!`;
+            
+            const mailtoLink = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+            window.open(mailtoLink);
+        }
+        
+        // Share plan
+        function sharePlan() {
+            if (itinerary.length === 0) {
+                alert("Please add some places to your itinerary first.");
+                return;
+            }
+            
+            const shareData = {
+                title: 'My Sri Lankan Adventure',
+                text: `Check out my ${itinerary.length} places Sri Lankan adventure plan!`,
+                url: window.location.href
+            };
+            
+            if (navigator.share) {
+                navigator.share(shareData);
+            } else {
+                // Fallback to modal
+                const shareLink = `${window.location.origin}${window.location.pathname}?places=${itinerary.map(p => p.id).join(',')}`;
+                document.getElementById('shareLink').value = shareLink;
+                const modal = new bootstrap.Modal(document.getElementById('shareModal'));
+                modal.show();
+            }
+        }
+        
+        // Copy share link
+        function copyShareLink() {
+            const shareLinkInput = document.getElementById('shareLink');
+            shareLinkInput.select();
+            document.execCommand('copy');
+            alert('Link copied to clipboard!');
+        }
+    </script>
+</body>
+</html>

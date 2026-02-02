@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Sri Lanka Interactive Map — Extended Places</title>
+
+  <!-- Tailwind CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+  <!-- MarkerCluster CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster/dist/MarkerCluster.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster/dist/MarkerCluster.Default.css" />
+
+  <style>
+    html,body,#map { height: 100%; margin:0; padding:0; }
+    #map { height: 100vh; }
+    .sidebar {
+      position: absolute;
+      top: 70px;
+      left: 12px;
+      width: 320px;
+      background: rgba(255,255,255,0.98);
+      padding: 12px;
+      border-radius: 12px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+      max-height: 75vh;
+      overflow-y: auto;
+      z-index: 1000;
+    }
+    .map-buttons {
+      position: absolute;
+      top: 70px;
+      right: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 1000;
+    }
+    .popup-img { width: 220px; border-radius: 8px; margin-top: 6px; display:block; }
+    .search-input { width: 100%; padding: 8px 10px; border-radius: 8px; border:1px solid #e5e7eb; }
+    .district-btn { text-align: left; width:100%; padding:8px; border-radius:8px; border:none; background:#f3f4f6; cursor:pointer; }
+    .district-btn:hover { background:#e0f2fe; }
+    .small-note { font-size: 12px; color: #6b7280; }
+    @media (max-width: 768px) {
+      .sidebar { width: 88%; left: 6%; top: 12px; max-height: 40vh; }
+      .map-buttons { top: auto; bottom: 20px; right: 12px; }
+    }
+  </style>
+</head>
+<body class="bg-gray-50">
+
+<!-- Header -->
+<header class="fixed top-0 left-0 right-0 bg-white shadow-sm z-1000">
+  <div class="max-w-6xl mx-auto p-4 flex items-center justify-between">
+    <h1 class="text-lg font-semibold">Sri Lanka — Map with Extended Places</h1>
+    <div class="text-sm small-note">All requested places added. Zoom & search to find them.</div>
+  </div>
+</header>
+
+<!-- Sidebar -->
+<div class="sidebar" id="sidebar">
+  <div class="mb-3">
+    <input id="searchBox" class="search-input" placeholder="Search districts or attractions (type & Enter)" />
+  </div>
+
+  <h2 class="text-base font-bold mb-2">📍 Districts & Places</h2>
+  <ul id="districtList" class="space-y-2"></ul>
+
+  <div class="mt-4 text-sm small-note">
+    Tip: press Enter after typing search. Click a district button to zoom. Click a marker to see image/info.
+  </div>
+</div>
+
+<!-- Map -->
+<div id="map"></div>
+
+<!-- Map Buttons -->
+<div class="map-buttons">
+  <button onclick="map.zoomIn()" class="px-3 py-2 rounded shadow bg-blue-600 text-white">Zoom In ➕</button>
+  <button onclick="map.zoomOut()" class="px-3 py-2 rounded shadow bg-blue-600 text-white">Zoom Out ➖</button>
+  <button onclick="resetMap()" class="px-3 py-2 rounded shadow bg-gray-700 text-white">Reset 🔄</button>
+</div>
+
+<!-- Leaflet + MarkerCluster JS -->
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster/dist/leaflet.markercluster.js"></script>
+
+<script>
+  // Initialize map
+  const defaultCenter = [7.8731, 80.7718];
+  const defaultZoom = 7;
+  const map = L.map('map', { zoomControl: false }).setView(defaultCenter, defaultZoom);
+
+  // Add OSM tiles
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 18,
+    attribution: '&copy; OpenStreetMap contributors'
+  }).addTo(map);
+
+  // Add zoom control bottom-left
+  L.control.zoom({ position: 'bottomleft' }).addTo(map);
+
+  // Marker cluster group
+  const markersCluster = L.markerClusterGroup();
+  map.addLayer(markersCluster);
+
+  // --- Data: baseline districts & attractions (original ones kept) ---
+  // I added your requested places below grouped where appropriate.
+  // Note: some coordinates are precise (World's End) and others are approximate center coordinates.
+  const districts = [
+    // Colombo area
+    { name: "Colombo / Galle", lat: 6.9271, lon: 79.8612,
+      attractions: [
+        { name: "Galle Face Green", lat: 6.9216, lon: 79.8517, img: "https://upload.wikimedia.org/wikipedia/commons/3/37/Galle_Face_Green_2019.jpg" },
+        { name: "Old Town of Galle", lat: 6.0327, lon: 80.2167, img: "https://upload.wikimedia.org/wikipedia/commons/4/4b/Old_Galle_Town.jpg" },
+        { name: "Galle Fort", lat: 6.0260, lon: 80.2170, img: "https://upload.wikimedia.org/wikipedia/commons/0/0a/Galle_Fort_Sri_Lanka.jpg" },
+        { name: "Koggala Stilt Fishing Village", lat: 5.9936, lon: 80.3182, img: "https://via.placeholder.com/400x240.png?text=Koggala+Stilt+Fishing" },
+        { name: "Hikkaduwa Beach", lat: 6.1500, lon: 80.1000, img: "https://upload.wikimedia.org/wikipedia/commons/3/3e/Hikkaduwa_Beach.jpg" },
+        { name: "Unawatuna Beach", lat: 6.0090, lon: 80.2485, img: "https://upload.wikimedia.org/wikipedia/commons/d/d3/Unawatuna_Beach_Sri_Lanka.jpg" },
+        { name: "Mirissa Beach", lat: 5.9487, lon: 80.4540, img: "https://upload.wikimedia.org/wikipedia/commons/7/7e/Mirissa_beach_28.12.2014.jpg" },
+        { name: "Galle Fort (Old)", lat: 6.0260, lon: 80.2170, img: "https://upload.wikimedia.org/wikipedia/commons/0/0a/Galle_Fort_Sri_Lanka.jpg" },
+        { name: "St. Clair's Falls", lat: 6.8218, lon: 80.7896, img: "https://via.placeholder.com/400x240.png?text=St+Clair's+Falls" }
+      ]
+    },
+
+    // Kandy / Central
+    { name: "Kandy / Central", lat: 7.2906, lon: 80.6337,
+      attractions: [
+        { name: "Temple of the Tooth", lat: 7.2936, lon: 80.6419, img: "https://upload.wikimedia.org/wikipedia/commons/0/0a/Temple_of_the_Tooth_in_Kandy_Sri_Lanka_02.jpg" },
+        { name: "Royal Botanical Gardens, Peradeniya", lat: 7.2715, lon: 80.5959, img: "https://upload.wikimedia.org/wikipedia/commons/4/49/Royal_Botanical_Gardens_Peradeniya.jpg" },
+        { name: "Knuckles Mountain Range", lat: 7.3400, lon: 80.7500, img: "https://via.placeholder.com/400x240.png?text=Knuckles" },
+        { name: "Hanthana Forest Reserve", lat: 7.2660, lon: 80.5970, img: "https://via.placeholder.com/400x240.png?text=Hanthana" },
+        { name: "Ibbagala Raja Maha Viharaya", lat: 7.2915, lon: 80.6396, img: "https://via.placeholder.com/400x240.png?text=Ibbagala+Temple" },
+        { name: "Aluvihare Rock Cave Temple", lat: 7.4790, lon: 80.6320, img: "https://via.placeholder.com/400x240.png?text=Aluvihare" }
+      ]
+    },
+
+    // Nuwara Eliya area (many attractions here)
+    { name: "Nuwara Eliya & Highlands", lat: 6.9497, lon: 80.7891,
+      attractions: [
+        { name: "World's End (Horton Plains)", lat: 6.7831778, lon: 80.7928611, img: "https://upload.wikimedia.org/wikipedia/commons/5/5a/Worlds_End_Horton_Plains.jpg" },
+        { name: "Horton Plains National Park", lat: 6.8020, lon: 80.7990, img: "https://upload.wikimedia.org/wikipedia/commons/a/a0/Horton_Plains.jpg" },
+        { name: "Gregory Lake", lat: 6.9515, lon: 80.7800, img: "https://upload.wikimedia.org/wikipedia/commons/6/6c/Gregory_Lake_Nuwara_Eliya.jpg" },
+        { name: "Nuwara Eliya Town Center", lat: 6.9497, lon: 80.7891, img: "https://via.placeholder.com/400x240.png?text=Nuwara+Eliya+Town" },
+        { name: "Bambarakanda Falls", lat: 6.7210, lon: 80.7860, img: "https://via.placeholder.com/400x240.png?text=Bambarakanda" },
+        { name: "Pidurangala Rock", lat: 7.9554, lon: 80.7587, img: "https://via.placeholder.com/400x240.png?text=Pidurangala" },
+        { name: "Ramboda Falls & Village", lat: 7.1050, lon: 80.6110, img: "https://via.placeholder.com/400x240.png?text=Ramboda+Falls" }
+      ]
+    },
+
+    // Ella / Badulla region
+    { name: "Ella / Badulla", lat: 6.8406, lon: 81.1110,
+      attractions: [
+        { name: "Nine Arches Bridge", lat: 6.8686, lon: 81.0416, img: "https://upload.wikimedia.org/wikipedia/commons/7/77/Nine_Arch_Bridge_Ella.jpg" },
+        { name: "Ella Rock", lat: 6.8687, lon: 81.0430, img: "https://via.placeholder.com/400x240.png?text=Ella+Rock" },
+        { name: "Hunnas Falls", lat: 7.2480, lon: 80.6370, img: "https://via.placeholder.com/400x240.png?text=Hunnas+Falls" }
+      ]
+    },
+
+    // Cultural Triangle (Sigiriya / Dambulla / Polonnaruwa / Minneriya)
+    { name: "Cultural Triangle", lat: 7.9000, lon: 80.7000,
+      attractions: [
+        { name: "Sigiriya Rock Fortress", lat: 7.9570, lon: 80.7603, img: "https://upload.wikimedia.org/wikipedia/commons/5/5a/Sigiriya_01.jpg" },
+        { name: "Dambulla Cave Temple", lat: 7.8566, lon: 80.6529, img: "https://upload.wikimedia.org/wikipedia/commons/7/77/Dambulla_Cave_Temples.jpg" },
+        { name: "Minneriya National Park", lat: 7.4843, lon: 81.0029, img: "https://via.placeholder.com/400x240.png?text=Minneriya" },
+        { name: "Parakrama Samudra (Polonnaruwa)", lat: 7.9490, lon: 81.0220, img: "https://via.placeholder.com/400x240.png?text=Parakrama+Samudra" },
+        { name: "Polonnaruwa Ancient City", lat: 7.9401, lon: 81.0009, img: "https://upload.wikimedia.org/wikipedia/commons/d/d7/Polonnaruwa_Statues.jpg" }
+      ]
+    },
+
+    // Anuradhapura
+    { name: "Anuradhapura & North Central", lat: 8.3114, lon: 80.4037,
+      attractions: [
+        { name: "Anuradhapura Ancient City", lat: 8.3114, lon: 80.4037, img: "https://upload.wikimedia.org/wikipedia/commons/6/64/Ruwanwelisaya.jpg" },
+        { name: "Ritigala Monastery (nearby)", lat: 8.2500, lon: 80.7000, img: "https://via.placeholder.com/400x240.png?text=Ritigala" }
+      ]
+    },
+
+    // East coast & Trincomalee / Batticaloa / Pigeon Island / Nilaveli / Passikudah
+    { name: "Trincomalee / East Coast", lat: 8.5870, lon: 81.2152,
+      attractions: [
+        { name: "Pigeon Island National Park", lat: 8.5397, lon: 81.1980, img: "https://upload.wikimedia.org/wikipedia/commons/9/9d/Pigeon_Island.jpg" },
+        { name: "Nilaveli Beach", lat: 8.8158, lon: 81.1933, img: "https://upload.wikimedia.org/wikipedia/commons/2/25/Nilaveli_Beach.jpg" },
+        { name: "Passikudah Beach", lat: 8.7800, lon: 81.1000, img: "https://via.placeholder.com/400x240.png?text=Passikudah" },
+        { name: "Pigeon Island (duplicate safe)", lat: 8.5397, lon: 81.1980, img: "https://upload.wikimedia.org/wikipedia/commons/9/9d/Pigeon_Island.jpg" }
+      ]
+    },
+
+    // Jaffna & North
+    { name: "Jaffna & Islands", lat: 9.6685, lon: 80.0074,
+      attractions: [
+        { name: "Nallur Kandaswamy Kovil", lat: 9.6753, lon: 80.0226, img: "https://upload.wikimedia.org/wikipedia/commons/5/5b/Nallur_Temple.jpg" },
+        { name: "Jaffna Fort", lat: 9.6644, lon: 80.0096, img: "https://mysrilanka.com/uploads/destigallery/Jaffna_Fort_61.jpg" },
+        { name: "Naguleswaram Temple (Keerimalai)", lat: 9.7270, lon: 80.2750, img: "https://via.placeholder.com/400x240.png?text=Naguleswaram" },
+        { name: "Keerimalai Hot Springs", lat: 9.7270, lon: 80.2750, img: "https://via.placeholder.com/400x240.png?text=Keerimalai" },
+        { name: "Point Pedro Lighthouse", lat: 9.8333, lon: 80.3000, img: "https://via.placeholder.com/400x240.png?text=Point+Pedro" },
+        { name: "Nainativu Island", lat: 9.2250, lon: 79.8167, img: "https://via.placeholder.com/400x240.png?text=Nainativu" },
+        { name: "Jaffna Lagoon / Velanai Island / Sangiliyan Statue", lat: 9.66, lon: 80.02, img: "https://via.placeholder.com/400x240.png?text=Jaffna+Lagoon" }
+      ]
+    },
+
+    // South-East / Yala / Hambantota / Tangalle
+    { name: "South & Yala", lat: 6.1240, lon: 81.1188,
+      attractions: [
+        { name: "Yala National Park", lat: 6.3619, lon: 81.5335, img: "https://upload.wikimedia.org/wikipedia/commons/7/7d/Yala_National_Park.jpg" },
+        { name: "Bundala Lagoon", lat: 6.1333, lon: 81.2000, img: "https://via.placeholder.com/400x240.png?text=Bundala" },
+        { name: "Mirissa / Tangalle Beach", lat: 5.9460, lon: 80.4600, img: "https://via.placeholder.com/400x240.png?text=Tangalle" },
+        { name: "Arugam Bay", lat: 6.8389, lon: 81.8667, img: "https://via.placeholder.com/400x240.png?text=Arugam+Bay" }
+      ]
+    },
+
+    // West & NW
+    { name: "North-West & Puttalam", lat: 8.0444, lon: 79.7016,
+      attractions: [
+        { name: "Kalpitiya Lagoon", lat: 8.1167, lon: 79.6667, img: "https://via.placeholder.com/400x240.png?text=Kalpitiya" },
+        { name: "Kurunegala Pottery Village", lat: 7.4868, lon: 80.3637, img: "https://via.placeholder.com/400x240.png?text=Kurunegala+Pottery" },
+        { name: "Kala Wewa Reservoir", lat: 8.0360, lon: 80.4750, img: "https://via.placeholder.com/400x240.png?text=Kala+Wewa" }
+      ]
+    },
+
+    // Misc / other attractions (vague region grouping)
+    { name: "Other / Misc", lat: 7.0, lon: 80.0,
+      attractions: [
+        { name: "Pinnawala Elephant Orphanage", lat: 7.3305, lon: 80.3598, img: "https://upload.wikimedia.org/wikipedia/commons/5/57/Pinnawala_elephant_orphanage.jpg" },
+        { name: "Yala / Bundala (duplicate safe)", lat: 6.1333, lon: 81.2000, img: "https://via.placeholder.com/400x240.png?text=Bundala" },
+        { name: "Kurunegala Pottery Village (duplicate safe)", lat: 7.4868, lon: 80.3637, img: "https://via.placeholder.com/400x240.png?text=Pottery" },
+        { name: "Galaha Forest Hermitage", lat: 7.2000, lon: 80.6500, img: "https://via.placeholder.com/400x240.png?text=Galaha" },
+        { name: "Kaudulla National Park", lat: 7.9410, lon: 81.0125, img: "https://via.placeholder.com/400x240.png?text=Kaudulla" },
+        { name: "Parakrama Samudra (duplicate safe)", lat: 7.9490, lon: 81.0220, img: "https://via.placeholder.com/400x240.png?text=Parakrama+Samudra" },
+        { name: "Belihuloya (eco/beaches)", lat: 6.7780, lon: 80.7820, img: "https://via.placeholder.com/400x240.png?text=Belihuloya" }
+      ]
+    }
+  ];
+
+  // store marker references for search filtering
+  const allMarkers = [];
+
+  // function to create popup content
+  function popupHtml(attraction, districtName) {
+    const img = attraction.img ? attraction.img : "https://via.placeholder.com/400x240.png?text=Image";
+    return `
+        <div style="min-width:220px;">
+          <strong>${attraction.name}</strong><br/>
+          <em>${districtName}</em>
+          <img src="${img}" alt="${attraction.name}" class="popup-img" />
+        </div>
+      `;
+  }
+
+  // Add markers & populate sidebar
+  const districtListEl = document.getElementById('districtList');
+
+  districts.forEach((district, idx) => {
+    // Add district entry to sidebar
+    const li = document.createElement('li');
+    li.innerHTML = `<button class="district-btn" data-idx="${idx}">${district.name}</button>`;
+    districtListEl.appendChild(li);
+
+    // click handler: go to district
+    li.querySelector('button').addEventListener('click', () => {
+      map.setView([district.lat, district.lon], 10);
+    });
+
+    // add markers for attractions
+    district.attractions.forEach(attr => {
+      try {
+        const marker = L.marker([attr.lat, attr.lon], { title: attr.name });
+        marker.bindPopup(popupHtml(attr, district.name));
+        markersCluster.addLayer(marker);
+        allMarkers.push({ marker, district: district.name.toLowerCase(), attraction: attr.name.toLowerCase() });
+      } catch (e) {
+        console.warn("Marker error", e);
+      }
+    });
+  });
+
+  // Reset map
+  function resetMap() {
+    map.setView(defaultCenter, defaultZoom);
+    map.closePopup();
+  }
+
+  // Search/filter logic
+  const searchBox = document.getElementById('searchBox');
+  searchBox.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') {
+      performSearch(searchBox.value.trim());
+    }
+  });
+
+  function performSearch(query) {
+    const q = query.toLowerCase();
+    // If empty, show all
+    if (!q) {
+      markersCluster.clearLayers();
+      allMarkers.forEach(m => markersCluster.addLayer(m.marker));
+      // show all district buttons
+      document.querySelectorAll('.district-btn').forEach(btn => btn.style.display = '');
+      return;
+    }
+
+    // filter markers and district buttons
+    markersCluster.clearLayers();
+    allMarkers.forEach(({marker, district, attraction}) => {
+      if (district.includes(q) || attraction.includes(q)) {
+        markersCluster.addLayer(marker);
+      }
+    });
+
+    // hide/show district buttons
+    document.querySelectorAll('.district-btn').forEach(btn => {
+      const text = btn.textContent.toLowerCase();
+      if (text.includes(q)) btn.style.display = '';
+      else {
+        // check if any attraction shown belongs to this district
+        const districtName = text;
+        const hasShownAttraction = allMarkers.some(m =>
+                (m.district === districtName) &&
+                (m.marker && markersCluster.hasLayer(m.marker))
+        );
+        btn.style.display = hasShownAttraction ? '' : 'none';
+      }
+    });
+
+    // If there is at least one visible marker, zoom to its bounds
+    const visible = [];
+    markersCluster.eachLayer(l => visible.push(l));
+    if (visible.length === 1) {
+      map.setView(visible[0].getLatLng(), 13);
+      visible[0].openPopup();
+    } else if (visible.length > 1) {
+      const group = L.featureGroup(visible);
+      map.fitBounds(group.getBounds(), { padding: [30,30] });
+    }
+  }
+
+  // Attribution
+  L.control.attribution({ prefix: false })
+          .addAttribution('Map: OpenStreetMap • Images: Wikimedia / placeholders').addTo(map);
+
+  // Fit initial bounds nicely after markers added
+  setTimeout(() => {
+    const allLeafMarkers = [];
+    markersCluster.eachLayer(l => allLeafMarkers.push(l));
+    if (allLeafMarkers.length) {
+      const g = L.featureGroup(allLeafMarkers);
+      map.fitBounds(g.getBounds().pad(0.1));
+    }
+  }, 250);
+
+  // Expose performSearch globally (optional)
+  window.performSearch = performSearch;
+  window.goToDistrict = function(lat, lon) { map.setView([lat, lon], 11); };
+</script>
+</body>
+</html>

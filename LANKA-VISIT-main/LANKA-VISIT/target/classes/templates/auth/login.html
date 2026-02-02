@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Lanka Visit | Neon Login & Register — Enhanced</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            'poppins': ['Poppins', 'system-ui', 'Arial', 'sans-serif'],
+          },
+          animation: {
+            'float': 'float 12s ease-in-out infinite',
+            'glow': 'glow 2s ease-in-out infinite alternate',
+            'shimmer': 'shimmer 2s linear infinite',
+          },
+          keyframes: {
+            float: {
+              '0%': { transform: 'translateY(0px)' },
+              '50%': { transform: 'translateY(-36px)' },
+              '100%': { transform: 'translateY(0px)' }
+            },
+            glow: {
+              '0%': { boxShadow: '0 0 20px rgba(124, 58, 237, 0.3)' },
+              '100%': { boxShadow: '0 0 40px rgba(124, 58, 237, 0.6)' }
+            },
+            shimmer: {
+              '0%': { transform: 'translateX(-100%)' },
+              '100%': { transform: 'translateX(100%)' }
+            }
+          }
+        }
+      }
+    }
+  </script>
+  
+  <!-- Boxicons -->
+  <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg-1:#040817;
+      --bg-2:#07121f;
+      --cyan: #06b6d4;
+      --violet:#7c3aed;
+      --pink: #ff4d6d;
+      --glass: rgba(255,255,255,0.03);
+      --text: #eaf6ff;
+      --muted: rgba(230,240,255,0.6);
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%; margin:0; font-family:'Poppins',system-ui,Arial; background: linear-gradient(180deg,var(--bg-1),var(--bg-2)); color:var(--text); -webkit-font-smoothing:antialiased}
+    body { overflow:hidden; font-family: 'Poppins', system-ui, Arial, sans-serif; }
+
+    /* ambient orbs */
+    .ambient{position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden}
+    .orb{position:absolute; border-radius:50%; filter:blur(60px); opacity:0.28; mix-blend-mode:screen; animation: float 12s ease-in-out infinite}
+    .orb.c1{width:380px;height:380px; left:-120px; top:8%; background:radial-gradient(circle,var(--cyan),transparent)}
+    .orb.c2{width:420px;height:420px; right:-140px; bottom:6%; background:radial-gradient(circle,var(--violet),transparent); animation-duration:14s}
+    .orb.c3{width:300px;height:300px; left:30%; bottom:-80px; background:radial-gradient(circle,var(--pink),transparent); animation-duration:16s}
+    @keyframes float{0%{transform:translateY(0)}50%{transform:translateY(-36px)}100%{transform:translateY(0)}}
+
+    /* fine grain particles (CSS triangles) */
+    .particles { position:fixed; inset:0; z-index:0; pointer-events:none; opacity:0.12 }
+    .particle { position:absolute; width:6px; height:6px; border-radius:50%; background:rgba(255,255,255,0.9); transform:translateZ(0); filter:blur(1px); }
+
+    /* glass container */
+    .glass {
+      position:relative; z-index:3;
+      width:980px; max-width:96vw; min-height:560px; margin:5vh auto;
+      border-radius:20px; overflow:hidden;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border:1px solid rgba(255,255,255,0.04);
+      box-shadow: 0 30px 80px rgba(2,6,23,0.7), 0 0 60px rgba(124,58,237,0.06) inset;
+      display:flex; align-items:stretch; transition: transform .12s ease-out;
+      backdrop-filter: blur(10px) saturate(140%);
+      --mx: 0;
+      --my: 0;
+    }
+    
+    /* Enhanced Tailwind utilities */
+    .glass-enhanced {
+      @apply relative z-30 w-full max-w-4xl mx-auto min-h-[560px] my-5 rounded-3xl overflow-hidden;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border: 1px solid rgba(255,255,255,0.04);
+      box-shadow: 0 30px 80px rgba(2,6,23,0.7), 0 0 60px rgba(124,58,237,0.06) inset;
+      backdrop-filter: blur(10px) saturate(140%);
+      transition: transform 0.12s ease-out;
+    }
+
+    /* animated neon border */
+    .glass::before{
+      content:""; position:absolute; inset:-3px;
+      background: conic-gradient(from 120deg, rgba(6,182,212,0.12), rgba(124,58,237,0.12), rgba(255,77,109,0.09));
+      filter: blur(22px); z-index:0; opacity:0.95; pointer-events:none;
+      animation: rotateHue 10s linear infinite;
+    }
+    @keyframes rotateHue{ 0%{transform:rotate(0deg)}100%{transform:rotate(360deg)} }
+
+    /* panels */
+    .panel{position:relative; width:50%; padding:48px 46px; z-index:3; transition: transform .6s cubic-bezier(.2,.9,.2,1), opacity .5s}
+    .login-panel{left:0}
+    .register-panel{right:0; opacity:0; transform:translateX(18px) scale(.99); pointer-events:none}
+    
+    /* Enhanced Tailwind panels */
+    .panel-enhanced {
+      @apply relative w-1/2 p-12 z-30 transition-all duration-500 ease-out;
+    }
+    .login-panel-enhanced {
+      @apply left-0;
+    }
+    .register-panel-enhanced {
+      @apply right-0 opacity-0 transform translate-x-4 scale-95 pointer-events-none;
+    }
+
+    .glass.active .login-panel{ transform:translateX(-100%); opacity:0; pointer-events:none }
+    .glass.active .register-panel{ transform:translateX(-100%); opacity:1; pointer-events:auto }
+
+    /* neon mark + title (animated) */
+    .neon-logo { display:flex; align-items:center; gap:12px; margin-bottom:8px; z-index:4 }
+    .neon-mark{ width:56px; height:56px; border-radius:12px; display:grid; place-items:center;
+      background: linear-gradient(135deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border:1px solid rgba(255,255,255,0.04) }
+    .neon-mark svg { filter: drop-shadow(0 0 12px rgba(6,182,212,0.58)); transform-origin:center; animation: slowSpin 18s linear infinite; }
+    @keyframes slowSpin { 0%{transform:rotate(0deg)}100%{transform:rotate(360deg)} }
+
+    .title{ font-size:26px; margin:0; font-weight:700; letter-spacing:0.4px;
+      text-shadow: 0 0 8px rgba(124,58,237,0.85), 0 0 20px rgba(6,182,212,0.12);
+      color:var(--text);
+      animation: flicker 3s linear infinite;
+    }
+    @keyframes flicker {
+      0%{opacity:1} 5%{opacity:.9} 6%{opacity:1} 7%{opacity:.93} 8%{opacity:1} 100%{opacity:1}
+    }
+
+    .subtitle { color: var(--muted); margin:10px 0 22px; font-size:14px }
+
+    /* inputs */
+    .input-box{ position:relative; margin-bottom:16px; }
+    .float-label {
+      position:absolute; left:14px; top:10px; font-size:12px; color:var(--muted); pointer-events:none;
+      transition: transform .14s, font-size .14s, top .14s;
+    }
+    .input {
+      width:100%; padding:20px 44px 12px 14px; border-radius:12px; border:1px solid rgba(255,255,255,0.06);
+      background: linear-gradient(180deg, rgba(255,255,255,0.016), rgba(255,255,255,0.01));
+      color:#eaf6ff; font-size:15px; outline:none;
+      box-shadow: 0 10px 30px rgba(2,6,23,0.5);
+      transition: box-shadow .16s, border-color .16s, transform .12s;
+    }
+    
+    /* Enhanced Tailwind inputs */
+    .input-enhanced {
+      @apply w-full px-4 py-5 pr-12 rounded-xl border border-white/10 bg-gradient-to-b from-white/5 to-white/2 text-white text-sm outline-none;
+      box-shadow: 0 10px 30px rgba(2,6,23,0.5);
+      transition: box-shadow 0.16s, border-color 0.16s, transform 0.12s;
+    }
+    .input-enhanced:focus {
+      @apply border-violet-500 transform -translate-y-1;
+      box-shadow: 0 14px 40px rgba(124,58,237,0.08), 0 0 26px rgba(6,182,212,0.06);
+    }
+    .input::placeholder{ color: transparent } /* hide native placeholder because we use floating label */
+    .input:focus{ border-color: var(--violet); box-shadow: 0 14px 40px rgba(124,58,237,0.08), 0 0 26px rgba(6,182,212,0.06); transform: translateY(-3px); }
+    .input:focus + .input-icon, .input:hover + .input-icon { text-shadow: 0 0 12px rgba(124,58,237,0.7) }
+
+    .has-value .float-label { transform: translateY(-18px); font-size:11px; color:var(--muted); top:6px }
+
+    .input-icon{ position:absolute; right:12px; top:50%; transform:translateY(-50%); color:rgba(255,255,255,0.72); font-size:18px; transition: text-shadow .12s }
+
+    /* floating underline effect */
+    .input-box::after{
+      content:""; position:absolute; left:10px; right:10px; bottom:-6px; height:4px; border-radius:6px;
+      background: linear-gradient(90deg, rgba(6,182,212,0.06), rgba(124,58,237,0.06)); filter: blur(6px);
+      opacity:0; transform:translateY(6px); transition:opacity .18s, transform .18s;
+    }
+    .input:focus ~ .input-box::after { opacity:1; transform:translateY(0) }
+
+    /* glitch error */
+    .glitch {
+      position:relative; display:inline-block; color:#ffb3b3; padding:8px 10px; border-radius:8px;
+      background: rgba(255,0,0,0.04); border:1px solid rgba(255,0,0,0.06); overflow:visible;
+    }
+    .glitch::before, .glitch::after {
+      content: attr(data-text);
+      position:absolute; left:0; top:0; width:100%; height:100%; clip-path: inset(0);
+      opacity:0.9;
+    }
+    .glitch::before { left:2px; text-shadow: -2px 0 rgba(124,58,237,0.6); animation: glitchTop .9s infinite linear; color:#fff; }
+    .glitch::after { left:-2px; text-shadow: 2px 0 rgba(6,182,212,0.6); animation: glitchBottom 1.05s infinite linear; color:#fff; }
+    @keyframes glitchTop { 0%{transform:translate(0,0)} 20%{transform:translate(-2px,-2px)} 40%{transform:translate(2px,-1px)} 60%{transform:translate(-1px,1px)} 100%{transform:translate(0,0)} }
+    @keyframes glitchBottom { 0%{transform:translate(0,0)} 20%{transform:translate(2px,2px)} 40%{transform:translate(-2px,1px)} 60%{transform:translate(1px,-1px)} 100%{transform:translate(0,0)} }
+
+    /* neon button + ripple */
+    .btn-neon{ display:inline-block; width:100%; padding:12px 16px; border-radius:12px; color:var(--text); background: linear-gradient(90deg, rgba(6,182,212,0.14), rgba(124,58,237,0.12)); border: none; cursor:pointer; font-weight:700; letter-spacing:0.6px; position:relative; overflow:hidden; box-shadow: 0 14px 40px rgba(6,182,212,0.06); text-transform:uppercase }
+    .btn-neon:active{ transform:translateY(0) }
+    
+    /* Enhanced Tailwind buttons */
+    .btn-neon-enhanced {
+      @apply w-full px-4 py-3 rounded-xl text-white font-bold tracking-wider uppercase relative overflow-hidden;
+      background: linear-gradient(90deg, rgba(6,182,212,0.14), rgba(124,58,237,0.12));
+      box-shadow: 0 14px 40px rgba(6,182,212,0.06);
+      transition: all 0.3s ease;
+    }
+    .btn-neon-enhanced:hover {
+      @apply transform -translate-y-1;
+      box-shadow: 0 20px 50px rgba(6,182,212,0.12);
+    }
+    .btn-neon-enhanced:active {
+      @apply transform translate-y-0;
+    }
+    .ripple { position:absolute; border-radius:50%; transform:scale(0); background:rgba(255,255,255,0.12); animation:ripple 0.6s linear; pointer-events:none }
+    @keyframes ripple { to { transform:scale(6); opacity:0 } }
+
+    /* password strength */
+    .strength-wrap { margin-top:8px; display:flex; gap:10px; align-items:center }
+    .strength-bar { flex:1; height:8px; border-radius:8px; background: rgba(255,255,255,0.04); overflow:hidden; box-shadow: inset 0 -2px 6px rgba(0,0,0,0.6) }
+    .strength-fill { height:100%; width:0%; background: linear-gradient(90deg,var(--pink),var(--violet)); transition: width .28s, background .18s; box-shadow: 0 6px 18px rgba(124,58,237,0.08) }
+    .strength-label { min-width:86px; text-align:right; color: var(--muted); font-size:13px }
+
+    /* toggle box */
+    .toggle-box{ width:50%; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:10px; padding:28px; z-index:3; border-left: 1px solid rgba(255,255,255,0.02); background: linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005)); text-align:center }
+
+    .toggle-title{ font-weight:700; font-size:18px; color:#fff; text-shadow: 0 0 10px rgba(124,58,237,0.7) }
+    .toggle-sub { color: var(--muted); font-size:13px }
+
+    .ghost-btn { border-radius:10px; padding:10px 16px; border:1px solid rgba(255,255,255,0.06); background:transparent; color: var(--text); cursor:pointer; transition:all .16s; font-weight:600 }
+    .ghost-btn:hover { transform:translateY(-4px); box-shadow: 0 8px 28px rgba(6,182,212,0.06); border-color: rgba(124,58,237,0.9); color:#fff; text-shadow: 0 0 8px rgba(124,58,237,0.9) }
+
+    /* small note */
+    .small-note { font-size:13px; color: var(--muted) }
+
+    /* responsive */
+    @media (max-width:880px){
+      .glass{ flex-direction:column; min-height:720px; width:92vw }
+      .panel, .toggle-box{ width:100%; padding:28px }
+      .register-panel{ transform:none; opacity:1; pointer-events:auto }
+      .glass.active .login-panel{ transform:none; opacity:1; pointer-events:auto }
+    }
+    
+    /* Enhanced Tailwind responsive */
+    @media (max-width: 880px) {
+      .glass-enhanced {
+        @apply flex-col min-h-[720px] w-[92vw];
+      }
+      .panel-enhanced, .toggle-box-enhanced {
+        @apply w-full p-7;
+      }
+      .register-panel-enhanced {
+        @apply transform-none opacity-100 pointer-events-auto;
+      }
+      .glass.active .login-panel-enhanced {
+        @apply transform-none opacity-100 pointer-events-auto;
+      }
+    }
+
+  </style>
+</head>
+<body class="font-poppins overflow-hidden bg-gradient-to-b from-slate-900 to-slate-800 text-white antialiased">
+
+<div class="ambient" aria-hidden="true">
+  <div class="orb c1"></div>
+  <div class="orb c2"></div>
+  <div class="orb c3"></div>
+</div>
+
+<!-- small particles for extra depth -->
+<div class="particles" aria-hidden="true" id="particles"></div>
+
+<div class="glass glass-enhanced flex items-stretch" id="glass" role="region" aria-label="Authentication panel">
+  <!-- LOGIN -->
+  <div class="panel panel-enhanced login-panel login-panel-enhanced" aria-labelledby="loginTitle">
+    <div class="neon-logo flex items-center gap-3 mb-2" aria-hidden="true">
+      <div class="neon-mark w-14 h-14 rounded-xl flex items-center justify-center bg-gradient-to-br from-white/5 to-white/2 border border-white/10" aria-hidden="true">
+        <!-- Animated neon pin -->
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="drop-shadow-[0_0_12px_rgba(6,182,212,0.58)] animate-spin" style="animation-duration: 18s;">
+          <defs><linearGradient id="lg1" x1="0" x2="1"><stop offset="0" stop-color="#06b6d4"/><stop offset="1" stop-color="#7c3aed"/></linearGradient></defs>
+          <path d="M12 2C8.686 2 6 4.686 6 8c0 4.418 6 12 6 12s6-7.582 6-12c0-3.314-2.686-6-6-6z" fill="url(#lg1)"/>
+          <circle cx="12" cy="8" r="2.1" fill="#fff" opacity="0.95"/>
+        </svg>
+      </div>
+      <div>
+        <div id="loginTitle" class="title text-2xl font-bold tracking-wide text-white drop-shadow-[0_0_8px_rgba(124,58,237,0.85)] animate-pulse">Lanka Visit</div>
+        <div class="small-note text-sm text-white/60">Admin Sign In — Neon</div>
+      </div>
+    </div>
+
+    <form th:action="@{/login}" method="post" style="max-width:420px" novalidate id="loginForm">
+      <input type="hidden" th:if="${_csrf}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+
+      <!-- Error message uses glitch class — Thymeleaf shows it when param.error -->
+      <div th:if="${param.registered}" class="alert" style="background:#e6fff5;color:#023a18;border-radius:8px;padding:10px;margin-bottom:12px;border:1px solid rgba(0,128,80,0.06)">
+        Registration successful — please sign in.
+      </div>
+
+      <div th:if="${param.error}" class="glitch" role="alert" aria-live="assertive" data-text="Invalid username or password" style="margin-bottom:12px;">
+        Invalid username or password
+      </div>
+
+      <div class="input-box relative mb-4">
+        <label class="float-label absolute left-3 top-2 text-xs text-white/60 pointer-events-none transition-all duration-200">Username</label>
+        <input class="input input-enhanced" type="text" name="username" required autocomplete="username" />
+        <i class="input-icon absolute right-3 top-1/2 transform -translate-y-1/2 text-white/70 text-lg transition-all duration-200 bx bxs-user"></i>
+      </div>
+
+      <div class="input-box relative mb-4">
+        <label class="float-label absolute left-3 top-2 text-xs text-white/60 pointer-events-none transition-all duration-200">Password</label>
+        <input class="input input-enhanced" type="password" name="password" required autocomplete="current-password" />
+        <i class="input-icon absolute right-3 top-1/2 transform -translate-y-1/2 text-white/70 text-lg transition-all duration-200 bx bxs-lock-alt"></i>
+      </div>
+
+      <div class="mt-3">
+        <button type="button" class="btn-neon btn-neon-enhanced" id="loginBtn">
+          <span class="relative z-10">Sign In</span>
+        </button>
+      </div>
+
+      <div class="mt-3 flex justify-between items-center">
+        <label class="small-note text-sm text-white/60 cursor-pointer flex items-center">
+          <input type="checkbox" name="remember" class="mr-2 rounded border-white/20 bg-white/5 text-violet-500 focus:ring-violet-500 focus:ring-2"> 
+          Remember
+        </label>
+        <a th:href="@{/forgot-password}" class="small-note text-sm text-white/60 underline hover:text-white/80 transition-colors duration-200">Forgot?</a>
+      </div>
+    </form>
+  </div>
+
+  <!-- REGISTER -->
+  <div class="panel panel-enhanced register-panel register-panel-enhanced" aria-labelledby="registerTitle">
+    <div class="neon-logo flex items-center gap-3 mb-2" aria-hidden="true">
+      <div class="neon-mark w-14 h-14 rounded-xl flex items-center justify-center bg-gradient-to-br from-white/5 to-white/2 border border-white/10" aria-hidden="true">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="drop-shadow-[0_0_12px_rgba(255,77,109,0.58)] animate-pulse">
+          <defs><linearGradient id="lg2" x1="0" x2="1"><stop offset="0" stop-color="#ff4d6d"/><stop offset="1" stop-color="#7c3aed"/></linearGradient></defs>
+          <path d="M12 2C8.686 2 6 4.686 6 8c0 4.418 6 12 6 12s6-7.582 6-12c0-3.314-2.686-6-6-6z" fill="url(#lg2)"/>
+          <circle cx="12" cy="8" r="2.1" fill="#fff" opacity="0.95"/>
+        </svg>
+      </div>
+      <div>
+        <div id="registerTitle" class="title text-xl font-bold tracking-wide text-white drop-shadow-[0_0_8px_rgba(255,77,109,0.85)]">Create Account</div>
+        <div class="small-note text-sm text-white/60">Join Lanka Visit — Admin or Customer</div>
+      </div>
+    </div>
+
+    <form th:action="@{/register}" method="post" style="max-width:420px" novalidate id="registerForm">
+      <input type="hidden" th:if="${_csrf}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+
+      <div th:if="${registerError}" class="glitch" role="alert" aria-live="assertive" data-text="${registerError}" style="margin-bottom:12px;">
+        <span th:text="${registerError}">Registration failed</span>
+      </div>
+
+      <div class="input-box relative mb-4">
+        <label class="float-label absolute left-3 top-2 text-xs text-white/60 pointer-events-none transition-all duration-200">Full name</label>
+        <input class="input input-enhanced" name="fullName" type="text" required autocomplete="name" />
+        <i class="input-icon absolute right-3 top-1/2 transform -translate-y-1/2 text-white/70 text-lg transition-all duration-200 bx bxs-user"></i>
+      </div>
+
+      <div class="input-box relative mb-4">
+        <label class="float-label absolute left-3 top-2 text-xs text-white/60 pointer-events-none transition-all duration-200">Email</label>
+        <input class="input input-enhanced" name="email" type="email" required autocomplete="email" />
+        <i class="input-icon absolute right-3 top-1/2 transform -translate-y-1/2 text-white/70 text-lg transition-all duration-200 bx bxs-envelope"></i>
+      </div>
+
+      <div class="input-box relative mb-4">
+        <label class="float-label absolute left-3 top-2 text-xs text-white/60 pointer-events-none transition-all duration-200">Password</label>
+        <input class="input input-enhanced" id="regPassword" name="password" type="password" minlength="8" required autocomplete="new-password" />
+        <i class="input-icon absolute right-3 top-1/2 transform -translate-y-1/2 text-white/70 text-lg transition-all duration-200 bx bxs-lock-alt"></i>
+
+        <!-- strength meter -->
+        <div class="strength-wrap" style="margin-top:10px">
+          <div class="strength-bar" aria-hidden="true"><div id="strengthFill" class="strength-fill"></div></div>
+          <div id="strengthLabel" class="strength-label">Too weak</div>
+        </div>
+      </div>
+
+      <div class="mt-3">
+        <button type="button" class="btn-neon btn-neon-enhanced" id="registerBtn">
+          <span class="relative z-10">Register</span>
+        </button>
+      </div>
+
+      <div class="mt-3 flex justify-between items-center">
+        <div class="small-note text-sm text-white/60">
+          By registering you agree to our 
+          <a th:href="@{/terms}" class="underline hover:text-white/80 transition-colors duration-200">Terms</a>.
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- TOGGLE -->
+  <div class="toggle-box toggle-box-enhanced w-1/2 flex flex-col items-center justify-center gap-2 p-7 z-30 border-l border-white/5 bg-gradient-to-b from-white/2 to-white/1 text-center" aria-hidden="true">
+    <div class="toggle-title text-lg font-bold text-white drop-shadow-[0_0_10px_rgba(124,58,237,0.7)]">Welcome to Lanka Visit</div>
+    <div class="toggle-sub text-sm text-white/60">Switch between Login & Register — enhanced neon</div>
+    <div class="flex gap-3 mt-2">
+      <button class="ghost-btn px-4 py-2 rounded-lg border border-white/10 bg-transparent text-white cursor-pointer transition-all duration-200 hover:-translate-y-1 hover:shadow-lg hover:shadow-cyan-500/10 hover:border-violet-500/90 hover:text-white hover:drop-shadow-[0_0_8px_rgba(124,58,237,0.9)] font-semibold" id="showRegisterBtn">Register</button>
+      <button class="ghost-btn px-4 py-2 rounded-lg border border-white/10 bg-transparent text-white cursor-pointer transition-all duration-200 hover:-translate-y-1 hover:shadow-lg hover:shadow-cyan-500/10 hover:border-violet-500/90 hover:text-white hover:drop-shadow-[0_0_8px_rgba(124,58,237,0.9)] font-semibold" id="showLoginBtn">Login</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // UI toggles
+  const glass = document.getElementById('glass');
+  const showRegisterBtn = document.getElementById('showRegisterBtn');
+  const showLoginBtn = document.getElementById('showLoginBtn');
+
+  showRegisterBtn?.addEventListener('click', () => {
+    glass.classList.add('active');
+    focusFirst('.register-panel .input');
+  });
+  showLoginBtn?.addEventListener('click', () => {
+    glass.classList.remove('active');
+    focusFirst('.login-panel .input');
+  });
+
+  function focusFirst(selector){
+    setTimeout(()=> document.querySelector(selector)?.focus(), 420);
+  }
+
+  // Floating labels: toggle .has-value when input has text
+  document.querySelectorAll('.input').forEach(input => {
+    const wrap = input.closest('.input-box') || input.parentNode;
+    const label = wrap.querySelector('.float-label');
+    const check = () => {
+      if(input.value && input.value.trim() !== '') wrap.classList.add('has-value'); else wrap.classList.remove('has-value');
+    };
+    input.addEventListener('input', check);
+    input.addEventListener('blur', check);
+    check();
+  });
+
+  // Ripple effect for neon buttons
+  function attachRipple(btn){
+    btn.addEventListener('click', function(e){
+      const rect = btn.getBoundingClientRect();
+      const r = document.createElement('span');
+      r.className = 'ripple';
+      const size = Math.max(rect.width, rect.height) * 0.8;
+      r.style.width = r.style.height = size + 'px';
+      r.style.left = (e.clientX - rect.left - size/2) + 'px';
+      r.style.top = (e.clientY - rect.top - size/2) + 'px';
+      btn.appendChild(r);
+      r.addEventListener('animationend', ()=> r.remove());
+    });
+  }
+  document.querySelectorAll('.btn-neon').forEach(attachRipple);
+
+  // Password strength meter (improved)
+  const pwd = document.getElementById('regPassword');
+  const fill = document.getElementById('strengthFill');
+  const label = document.getElementById('strengthLabel');
+
+  function scorePassword(s){
+    if(!s) return 0;
+    let score = 0;
+    if(s.length >= 8) score += 1;
+    if(/[A-Z]/.test(s)) score += 1;
+    if(/[0-9]/.test(s)) score += 1;
+    if(/[^A-Za-z0-9]/.test(s)) score += 1;
+    if(s.length >= 12) score += 1;
+    return score; // 0..5
+  }
+
+  function updateStrength(){
+    const val = pwd?.value || '';
+    const score = scorePassword(val);
+    const pct = (score / 5) * 100;
+    fill.style.width = pct + '%';
+    if(score <= 1){
+      fill.style.background = 'linear-gradient(90deg,#ff4d6d,#ff8a6b)';
+      label.textContent = 'Very weak';
+    } else if(score === 2){
+      fill.style.background = 'linear-gradient(90deg,#ff8a00,#ff4d6d)';
+      label.textContent = 'Weak';
+    } else if(score === 3){
+      fill.style.background = 'linear-gradient(90deg,#ffd54a,#ff8a00)';
+      label.textContent = 'Fair';
+    } else if(score === 4){
+      fill.style.background = 'linear-gradient(90deg,#7c3aed,#06b6d4)';
+      label.textContent = 'Strong';
+    } else {
+      fill.style.background = 'linear-gradient(90deg,#06b6d4,#7c3aed)';
+      label.textContent = 'Very strong';
+    }
+  }
+  pwd?.addEventListener('input', updateStrength);
+
+  // quick submit handlers: convert "button" clicks back to form submit to preserve your server endpoints
+  document.getElementById('loginBtn')?.addEventListener('click', () => {
+    document.getElementById('loginForm')?.submit();
+  });
+  document.getElementById('registerBtn')?.addEventListener('click', () => {
+    document.getElementById('registerForm')?.submit();
+  });
+
+  // particles generation (lightweight)
+  function spawnParticles(count=28){
+    const root = document.getElementById('particles');
+    if(!root) return;
+    for(let i=0;i<count;i++){
+      const el = document.createElement('div');
+      el.className='particle';
+      const left = Math.random()*100;
+      const top = Math.random()*100;
+      const size = 2 + Math.random()*6;
+      el.style.left = left + '%';
+      el.style.top = top + '%';
+      el.style.width = el.style.height = size + 'px';
+      el.style.opacity = 0.08 + Math.random()*0.18;
+      root.appendChild(el);
+      // animate upward
+      el.animate([
+        { transform: `translateY(0)`, opacity: el.style.opacity },
+        { transform: `translateY(-30px)`, opacity: 0 }
+      ], { duration: 6000 + Math.random()*8000, iterations: Infinity, direction: 'alternate', delay: Math.random()*4000 });
+    }
+  }
+  spawnParticles(30);
+
+  // interactive cursor-following halo (parallax)
+  document.addEventListener('mousemove', e=>{
+    const rect = glass.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) - rect.width/2;
+    const my = (e.clientY - rect.top) - rect.height/2;
+    // subtle transform
+    glass.style.transform = `perspective(900px) rotateY(${mx/40}deg) rotateX(${ -my/40 }deg) translateZ(0)`;
+    // CSS vars for potential use
+    glass.style.setProperty('--mx', mx);
+    glass.style.setProperty('--my', my);
+  });
+
+  // small console debugging preserved (developer wanted)
+  document.addEventListener('DOMContentLoaded', () => {
+    const registerForm = document.querySelector('form[action*="/register"]');
+    if(registerForm){
+      registerForm.addEventListener('submit', function(e){
+        console.log('Register form submitted', new FormData(this));
+      });
+    }
+  });
+
+  // small accessibility improvement: keyboard toggles
+  document.addEventListener('keydown', e => {
+    if(e.key === 'Tab') return;
+    if(e.key === 'r' && e.ctrlKey) { glass.classList.add('active'); focusFirst('.register-panel .input'); }
+    if(e.key === 'l' && e.ctrlKey) { glass.classList.remove('active'); focusFirst('.login-panel .input'); }
+  });
+
+</script>
+</body>
+</html>

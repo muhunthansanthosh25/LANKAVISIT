@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <title>Add New Place - Admin</title>
+  <!-- Bootstrap 5 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+  <!-- Font Awesome for icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Custom CSS -->
+  <style>
+    * {
+      font-family: 'Poppins', sans-serif;
+    }
+    
+    body {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+    }
+    
+    .admin-header {
+      background: linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.4)), url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400"><rect fill="%23667eea" width="1200" height="400"/><path fill="%23764ba2" d="M0,200 Q300,100 600,200 T1200,200 L1200,400 L0,400 Z"/></svg>');
+      background-size: cover;
+      background-position: center;
+      color: white;
+      padding: 60px 0;
+      margin-bottom: 40px;
+    }
+    
+    .admin-title {
+      font-size: 3rem;
+      font-weight: 700;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+      margin-bottom: 15px;
+    }
+    
+    .admin-subtitle {
+      font-size: 1.2rem;
+      font-weight: 300;
+      opacity: 0.9;
+    }
+    
+    .form-card {
+      background: rgba(255,255,255,0.95);
+      backdrop-filter: blur(10px);
+      border-radius: 20px;
+      padding: 40px;
+      box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+      border: 1px solid rgba(255,255,255,0.2);
+      margin-bottom: 30px;
+    }
+    
+    .form-label {
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 8px;
+    }
+    
+    .form-control {
+      border: 2px solid #e9ecef;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 14px;
+      transition: all 0.3s ease;
+    }
+    
+    .form-control:focus {
+      border-color: #667eea;
+      box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+    }
+    
+    .btn-add {
+      background: linear-gradient(45deg, #28a745, #20c997);
+      border: none;
+      padding: 12px 30px;
+      font-weight: 600;
+      border-radius: 25px;
+      transition: all 0.3s ease;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: white;
+    }
+    
+    .btn-add:hover {
+      background: linear-gradient(45deg, #218838, #1ea085);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(40, 167, 69, 0.3);
+      color: white;
+    }
+    
+    .btn-secondary {
+      background: linear-gradient(45deg, #6c757d, #5a6268);
+      border: none;
+      padding: 12px 30px;
+      font-weight: 600;
+      border-radius: 25px;
+      transition: all 0.3s ease;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: white;
+    }
+    
+    .btn-secondary:hover {
+      background: linear-gradient(45deg, #5a6268, #495057);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(108, 117, 125, 0.3);
+      color: white;
+    }
+    
+    .section-title {
+      color: #333;
+      font-weight: 700;
+      margin-bottom: 30px;
+      font-size: 1.8rem;
+    }
+    
+    .error-message {
+      background: linear-gradient(45deg, #dc3545, #c82333);
+      color: white;
+      padding: 15px 20px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      font-weight: 500;
+    }
+    
+    .success-message {
+      background: linear-gradient(45deg, #28a745, #20c997);
+      color: white;
+      padding: 15px 20px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+  <!-- Admin Header -->
+  <div class="admin-header text-center">
+    <div class="container">
+      <h1 class="admin-title">
+        <i class="fas fa-map-marker-alt me-3"></i>
+        Add New Place
+      </h1>
+      <p class="admin-subtitle">Create a new tourist destination for your visitors</p>
+    </div>
+  </div>
+
+  <div class="container">
+    <!-- Admin Navigation Toolbar -->
+    <div class="admin-toolbar mb-4">
+      <nav class="navbar navbar-expand-lg navbar-dark bg-dark rounded-3 shadow">
+        <div class="container-fluid">
+          <a class="navbar-brand fw-bold" href="/admin">
+            <i class="fas fa-tachometer-alt me-2"></i>Admin Dashboard
+          </a>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#adminNavbar">
+            <span class="navbar-toggler-icon"></span>
+          </button>
+          <div class="collapse navbar-collapse" id="adminNavbar">
+            <ul class="navbar-nav me-auto">
+              <li class="nav-item">
+                <a class="nav-link active" href="/admin/places">
+                  <i class="fas fa-map-marker-alt me-1"></i>Places
+                </a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link" href="/admin/guides">
+                  <i class="fas fa-user-tie me-1"></i>Guides
+                </a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link" href="/admin/accommodations">
+                  <i class="fas fa-bed me-1"></i>Accommodations
+                </a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link" href="/admin/bookings">
+                  <i class="fas fa-calendar-check me-1"></i>Bookings
+                </a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link" href="/admin/users">
+                  <i class="fas fa-users me-1"></i>Users
+                </a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link" href="/admin/reviews">
+                  <i class="fas fa-star me-1"></i>Reviews
+                </a>
+              </li>
+            </ul>
+            <ul class="navbar-nav">
+              <li class="nav-item">
+                <a class="nav-link text-danger" href="/logout">
+                  <i class="fas fa-sign-out-alt me-1"></i>Logout
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+    </div>
+
+    <!-- Success/Error Messages -->
+    <div th:if="${param.success}" class="success-message">
+      <i class="fas fa-check-circle me-2"></i>
+      <span th:text="${param.success}">Success message</span>
+    </div>
+
+    <div th:if="${param.error}" class="error-message">
+      <i class="fas fa-exclamation-circle me-2"></i>
+      <span th:text="${param.error}">Error message</span>
+    </div>
+
+    <!-- Add Place Form -->
+    <div class="form-card">
+      <h3 class="section-title">
+        <i class="fas fa-plus-circle me-2"></i>
+        Place Information
+      </h3>
+      
+      <form th:action="@{/admin/places}" th:object="${place}" method="post">
+        <div class="row g-3">
+          <!-- Place Name -->
+          <div class="col-md-6">
+            <label for="name" class="form-label">Place Name *</label>
+            <input type="text" id="name" th:field="*{name}" class="form-control" 
+                   placeholder="Enter place name" autocomplete="organization" required />
+            <div th:if="${#fields.hasErrors('name')}" class="text-danger mt-1">
+              <small th:errors="*{name}">Name error</small>
+            </div>
+          </div>
+
+          <!-- Location -->
+          <div class="col-md-6">
+            <label for="location" class="form-label">Location *</label>
+            <input type="text" id="location" th:field="*{location}" class="form-control" 
+                   placeholder="Enter location" autocomplete="address-level2" required />
+            <div th:if="${#fields.hasErrors('location')}" class="text-danger mt-1">
+              <small th:errors="*{location}">Location error</small>
+            </div>
+          </div>
+
+          <!-- District -->
+          <div class="col-md-6">
+            <label for="district" class="form-label">District</label>
+            <input type="text" id="district" th:field="*{district}" class="form-control" 
+                   placeholder="Enter district" autocomplete="address-level1" />
+            <div th:if="${#fields.hasErrors('district')}" class="text-danger mt-1">
+              <small th:errors="*{district}">District error</small>
+            </div>
+          </div>
+
+          <!-- Type -->
+          <div class="col-md-6">
+            <label for="type" class="form-label">Type</label>
+            <select id="type" th:field="*{type}" class="form-control">
+              <option value="">Select type</option>
+              <option value="Historical">Historical</option>
+              <option value="Religious">Religious</option>
+              <option value="Natural">Natural</option>
+              <option value="Cultural">Cultural</option>
+              <option value="Adventure">Adventure</option>
+              <option value="Beach">Beach</option>
+              <option value="Mountain">Mountain</option>
+              <option value="Wildlife">Wildlife</option>
+            </select>
+            <div th:if="${#fields.hasErrors('type')}" class="text-danger mt-1">
+              <small th:errors="*{type}">Type error</small>
+            </div>
+          </div>
+
+          <!-- Rating -->
+          <div class="col-md-6">
+            <label for="rating" class="form-label">Rating</label>
+            <input type="number" id="rating" th:field="*{rating}" class="form-control" 
+                   placeholder="Enter rating (1-5)" min="1" max="5" step="0.1" />
+            <div th:if="${#fields.hasErrors('rating')}" class="text-danger mt-1">
+              <small th:errors="*{rating}">Rating error</small>
+            </div>
+          </div>
+
+          <!-- Price -->
+          <div class="col-md-6">
+            <label for="price" class="form-label">Price (LKR)</label>
+            <input type="number" id="price" th:field="*{price}" class="form-control" 
+                   placeholder="Enter price" min="0" step="0.01" />
+            <div th:if="${#fields.hasErrors('price')}" class="text-danger mt-1">
+              <small th:errors="*{price}">Price error</small>
+            </div>
+          </div>
+
+          <!-- Timings -->
+          <div class="col-md-6">
+            <label for="timings" class="form-label">Timings</label>
+            <input type="text" id="timings" th:field="*{timings}" class="form-control" 
+                   placeholder="e.g., 9:00 AM - 6:00 PM" />
+            <div th:if="${#fields.hasErrors('timings')}" class="text-danger mt-1">
+              <small th:errors="*{timings}">Timings error</small>
+            </div>
+          </div>
+
+          <!-- Image URL -->
+          <div class="col-md-6">
+            <label for="imageUrl" class="form-label">Image URL</label>
+            <input type="url" id="imageUrl" th:field="*{imageUrl}" class="form-control" 
+                   placeholder="Enter image URL" autocomplete="url" />
+            <div th:if="${#fields.hasErrors('imageUrl')}" class="text-danger mt-1">
+              <small th:errors="*{imageUrl}">Image URL error</small>
+            </div>
+          </div>
+
+          <!-- Latitude -->
+          <div class="col-md-6">
+            <label for="latitude" class="form-label">Latitude</label>
+            <input type="number" id="latitude" th:field="*{latitude}" class="form-control" 
+                   placeholder="Enter latitude" step="any" />
+            <div th:if="${#fields.hasErrors('latitude')}" class="text-danger mt-1">
+              <small th:errors="*{latitude}">Latitude error</small>
+            </div>
+          </div>
+
+          <!-- Longitude -->
+          <div class="col-md-6">
+            <label for="longitude" class="form-label">Longitude</label>
+            <input type="number" id="longitude" th:field="*{longitude}" class="form-control" 
+                   placeholder="Enter longitude" step="any" />
+            <div th:if="${#fields.hasErrors('longitude')}" class="text-danger mt-1">
+              <small th:errors="*{longitude}">Longitude error</small>
+            </div>
+          </div>
+
+          <!-- Description -->
+          <div class="col-12">
+            <label for="description" class="form-label">Description</label>
+            <textarea id="description" th:field="*{description}" class="form-control" 
+                      placeholder="Enter place description" rows="4"></textarea>
+            <div th:if="${#fields.hasErrors('description')}" class="text-danger mt-1">
+              <small th:errors="*{description}">Description error</small>
+            </div>
+          </div>
+
+          <!-- Highlights -->
+          <div class="col-12">
+            <label for="highlights" class="form-label">Highlights</label>
+            <textarea id="highlights" th:field="*{highlights}" class="form-control" 
+                      placeholder="Enter key highlights (one per line)" rows="3"></textarea>
+            <div th:if="${#fields.hasErrors('highlights')}" class="text-danger mt-1">
+              <small th:errors="*{highlights}">Highlights error</small>
+            </div>
+          </div>
+
+          <!-- Form Buttons -->
+          <div class="col-12">
+            <div class="d-flex gap-3">
+              <button type="submit" class="btn btn-add">
+                <i class="fas fa-plus me-2"></i>Add Place
+              </button>
+              <a href="/admin/places" class="btn btn-secondary">
+                <i class="fas fa-times me-2"></i>Cancel
+              </a>
+            </div>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Bootstrap 5 JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+</body>
+</html>

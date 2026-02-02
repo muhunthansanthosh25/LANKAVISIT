@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>LANKA VISIT — Admin Dashboard</title>
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+  <style>
+    /* ------------------------------------- */
+    /* Neon Theme Styles and Custom Utilities*/
+    /* ------------------------------------- */
+
+    /* Dark background for maximum neon pop */
+    body {
+      background-color: #1a1a2e; /* Deep purple/blue dark background */
+      font-family: 'Inter', sans-serif;
+      color: #e0e0e0; /* Light text for contrast */
+    }
+
+    /* Enhanced Hover Effect (Neon Glow) */
+    .card-hover {
+      transition: all 0.3s ease-in-out;
+      border-radius: 0.75rem;
+      background-color: #212529; /* Dark card background */
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #e0e0e0;
+    }
+
+    .card-hover:hover {
+      transform: translateY(-3px);
+      /* Base subtle glow for all cards */
+      box-shadow: 0 0 15px rgba(255, 255, 255, 0.1);
+    }
+
+    /* Neon Welcome Card - More aggressive gradient and glow */
+    .gradient-card {
+      background: linear-gradient(135deg, #4d00ff, #00ffff); /* Vibrant Blue/Cyan Gradient */
+      color: white;
+      border: none;
+      box-shadow: 0 0 30px rgba(77, 0, 255, 0.7); /* Deep blue glow */
+      transition: all 0.3s ease-in-out;
+    }
+    .gradient-card:hover {
+      box-shadow: 0 0 40px rgba(0, 255, 255, 0.9); /* Cyan glow on hover */
+    }
+
+    /* Statistic Card Styling */
+    .stat-card {
+      border-left: none;
+      border-radius: 0.75rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Subtle neon colored vertical line on the left side of stat cards */
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 6px;
+      height: 100%;
+      box-shadow: 0 0 10px; /* Base glow for the line */
+    }
+
+    /* Custom Border Colors and Glows */
+    .stat-card[data-color="primary"]::before { background-color: #0d6efd; box-shadow: 0 0 10px #0d6efd; }
+    .stat-card[data-color="success"]::before { background-color: #00ff8c; box-shadow: 0 0 10px #00ff8c; } /* Brighter green */
+    .stat-card[data-color="warning"]::before { background-color: #ffde00; box-shadow: 0 0 10px #ffde00; } /* Brighter yellow */
+    .stat-card[data-color="danger"]::before { background-color: #ff3366; box-shadow: 0 0 10px #ff3366; } /* Brighter pink/red */
+
+    /* Individual Card Glow on Hover (The Main Neon Effect) */
+    .stat-card[data-color="primary"]:hover { box-shadow: 0 0 20px rgba(13, 110, 253, 0.8), 0 0 30px rgba(13, 110, 253, 0.5); }
+    .stat-card[data-color="success"]:hover { box-shadow: 0 0 20px rgba(0, 255, 140, 0.8), 0 0 30px rgba(0, 255, 140, 0.5); }
+    .stat-card[data-color="warning"]:hover { box-shadow: 0 0 20px rgba(255, 222, 0, 0.8), 0 0 30px rgba(255, 222, 0, 0.5); }
+    .stat-card[data-color="danger"]:hover { box-shadow: 0 0 20px rgba(255, 51, 102, 0.8), 0 0 30px rgba(255, 51, 102, 0.5); }
+
+    /* Icons adjusted for neon colors */
+    .text-primary { color: #00ffff !important; }
+    .text-success { color: #00ff8c !important; }
+    .text-warning { color: #ffde00 !important; }
+    .text-danger { color: #ff3366 !important; }
+    .text-info { color: #4d00ff !important; }
+
+
+    /* Scrollable Table enhancements for dark mode (keeping table styles for future use) */
+    .scrollable-table {
+      max-height: 350px;
+      overflow-y: auto;
+      border-radius: 0.5rem;
+      border: 1px solid #333;
+    }
+
+    .table {
+      --bs-table-bg: #212529; /* Dark table background */
+      --bs-table-color: #e0e0e0;
+      --bs-table-striped-bg: #2c3034; /* Slightly different stripe color */
+      --bs-table-hover-bg: #35393e; /* Hover effect for table rows */
+      color: var(--bs-table-color);
+    }
+
+    .table thead th {
+      background-color: #1a1a2e !important;
+      border-bottom: 2px solid #0d6efd; /* Highlighted header border */
+      color: #00ffff;
+    }
+
+    /* List group item animation (keeping list styles for future use) */
+    .list-group-item {
+      transition: background-color 0.2s;
+      background-color: #212529;
+      border-color: #333;
+    }
+    .list-group-item:hover {
+      background-color: #35393e;
+      cursor: pointer;
+    }
+
+    /* Navbar styling for dark theme */
+    .navbar {
+      background-color: #121212 !important; /* Extremely dark navbar */
+      box-shadow: 0 0 15px rgba(0, 255, 255, 0.2) !important; /* Subtle cyan navbar glow */
+      border-bottom: 1px solid #00bfff;
+    }
+    .navbar-brand .text-secondary {
+      color: #00ffff !important; /* Neon cyan secondary text */
+    }
+    .nav-link {
+      color: #f8f9fa !important;
+      transition: color 0.2s, text-shadow 0.2s;
+    }
+    .nav-link:hover {
+      color: #00ffff !important;
+      text-shadow: 0 0 5px #00ffff; /* Text glow on hover */
+    }
+    .btn-primary.dropdown-toggle {
+      background-color: #00ffff;
+      border-color: #00ffff;
+      color: #121212;
+      font-weight: bold;
+      text-shadow: none;
+    }
+    .btn-primary.dropdown-toggle:hover {
+      background-color: #00e0e0;
+      border-color: #00e0e0;
+      box-shadow: 0 0 10px #00ffff;
+    }
+
+    /* Adjusting muted/secondary text for dark mode */
+    .text-muted { color: #999 !important; }
+    .text-secondary { color: #00ffff !important; }
+
+    /* Custom style for the new full-width status card */
+    .system-status-card {
+      background-color: #311b92; /* Dark purple base */
+      border: 1px solid #4d00ff; /* Primary neon border */
+      box-shadow: 0 0 20px rgba(77, 0, 255, 0.5); /* Deep purple glow */
+    }
+    .system-status-card:hover {
+      box-shadow: 0 0 30px rgba(0, 255, 255, 0.8); /* Cyan glow on hover */
+    }
+    .btn-neon-outline {
+      border-color: #00ffff;
+      color: #00ffff;
+      box-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
+      transition: all 0.3s;
+    }
+    .btn-neon-outline:hover {
+      background-color: #00ffff;
+      color: #1a1a2e;
+      box-shadow: 0 0 20px #00ffff;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar navbar-expand-lg navbar-dark sticky-top">
+  <div class="container">
+    <!-- Navbar brand text color adjusted for neon theme -->
+    <a class="navbar-brand fw-bold text-primary" href="#">LANKA VISIT <span class="text-secondary">— Admin</span></a>
+    <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse justify-content-end" id="navbarNav">
+      <ul class="navbar-nav me-3">
+        <!-- Text color handled by CSS hover effect -->
+        <li class="nav-item"><a class="nav-link" th:href="@{/admin/places}">Places</a></li>
+        <li class="nav-item"><a class="nav-link" th:href="@{/admin/guides}">Guides</a></li>
+        <li class="nav-item"><a class="nav-link" th:href="@{/admin/accommodations}">Accommodations</a></li>
+        <li class="nav-item"><a class="nav-link" th:href="@{/admin/users}">Users</a></li>
+        <li class="nav-item"><a class="nav-link" th:href="@{/admin/bookings}">Bookings</a></li>
+        <li class="nav-item"><a class="nav-link" th:href="@{/admin/trip-plans}">Trip Plans</a></li>
+        <li class="nav-item"><a class="nav-link" th:href="@{/admin/reviews}">Reviews</a></li>
+      </ul>
+      <div class="dropdown">
+        <!-- Changed to btn-primary neon style -->
+        <a class="btn btn-primary dropdown-toggle shadow-sm" href="#" data-bs-toggle="dropdown" aria-expanded="false">Admin</a>
+        <ul class="dropdown-menu dropdown-menu-end shadow dropdown-menu-dark">
+          <!-- Added icons to dropdown items -->
+          <li><a class="dropdown-item" href="#"><i class="bi bi-person-circle me-2 text-primary"></i> Profile</a></li>
+          <li><hr class="dropdown-divider"></li>
+          <li><a class="dropdown-item text-danger" th:href="@{/logout}"><i class="bi bi-box-arrow-right me-2 text-danger"></i> Logout</a></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- Main Dashboard Content -->
+<div class="container mt-5">
+
+  <!-- Welcome Card - Vibrant Gradient and Intense Glow -->
+  <div class="card card-hover gradient-card p-4 mb-5 shadow-lg">
+    <div class="d-flex justify-content-between align-items-center">
+      <div>
+        <h2 class="fw-bold mb-1">Welcome, Admin!</h2>
+        <p class="mb-0 text-opacity-75">Manage your platform efficiently with key operational metrics and real-time updates.</p>
+      </div>
+      <!-- Icon adjusted for modern, glowing look -->
+      <i class="bi bi-bar-chart-line display-2 opacity-50"></i>
+    </div>
+  </div>
+
+  <!-- Dashboard Stats - Stat Cards with Individual Neon Glows -->
+  <div class="row g-4 mb-5">
+    <!-- Stat Card 1: Places (Blue Glow) -->
+    <div class="col-sm-6 col-md-3">
+      <div class="card stat-card card-hover shadow-sm p-4 h-100" data-color="primary">
+        <div class="d-flex align-items-center">
+          <!-- Icon color is overridden in the CSS to be neon cyan -->
+          <i class="bi bi-geo-alt-fill text-primary fs-1 me-4"></i>
+          <div><h5 class="mb-0 text-muted">Places</h5><h3 class="fw-bold">120</h3></div>
+        </div>
+      </div>
+    </div>
+    <!-- Stat Card 2: Users (Bright Green Glow) -->
+    <div class="col-sm-6 col-md-3">
+      <div class="card stat-card card-hover shadow-sm p-4 h-100" data-color="success">
+        <div class="d-flex align-items-center">
+          <i class="bi bi-people-fill text-success fs-1 me-4"></i>
+          <div><h5 class="mb-0 text-muted">Users</h5><h3 class="fw-bold">540</h3></div>
+        </div>
+      </div>
+    </div>
+    <!-- Stat Card 3: Bookings (Bright Yellow Glow) -->
+    <div class="col-sm-6 col-md-3">
+      <div class="card stat-card card-hover shadow-sm p-4 h-100" data-color="warning">
+        <div class="d-flex align-items-center">
+          <i class="bi bi-bookmark-fill text-warning fs-1 me-4"></i>
+          <div><h5 class="mb-0 text-muted">Bookings</h5><h3 class="fw-bold">320</h3></div>
+        </div>
+      </div>
+    </div>
+    <!-- Stat Card 4: Reviews (Bright Pink/Red Glow) -->
+    <div class="col-sm-6 col-md-3">
+      <div class="card stat-card card-hover shadow-sm p-4 h-100" data-color="danger">
+        <div class="d-flex align-items-center">
+          <i class="bi bi-chat-heart-fill text-danger fs-1 me-4"></i>
+          <div><h5 class="mb-0 text-muted">Reviews</h5><h3 class="fw-bold">89</h3></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-Width System Status / Call to Action (Replaced Notifications/Activities) -->
+  <div class="card card-hover system-status-card p-4 mb-5 shadow-lg">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-center">
+      <div class="text-white mb-3 mb-md-0">
+        <!-- Neon Cyan text for status title -->
+        <h3 class="fw-bold mb-1" style="color: #00ffff;">System Status: Optimal</h3>
+        <p class="mb-0 text-opacity-75">All core services are running smoothly across all regions. Keep up the great work!</p>
+      </div>
+      <!-- Neon Outline Button -->
+      <button class="btn btn-neon-outline fw-bold">
+        <i class="bi bi-robot me-2"></i> Run Full System Diagnostics
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<!-- Bootstrap JS Bundle -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+</html>
